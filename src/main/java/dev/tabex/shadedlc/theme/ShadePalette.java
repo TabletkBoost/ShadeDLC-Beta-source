@@ -24,10 +24,10 @@ public final class ShadePalette {
     public static final int TEXT_SECONDARY       = 0xFF8B92A5; // #8B92A5
 
     // Accent & Glow
-    public static final int ACCENT_START         = 0xFF6366F1; // #6366F1 Indigo
-    public static final int ACCENT_END           = 0xFF8B5CF6; // #8B5CF6 Violet
-    public static final int ACCENT_GLOW          = withAlpha(0x6366F1, 0.38f);
-    public static final int PARTICLE_TINT        = 0xFFA5B4FC; // #A5B4FC
+    public static final int ACCENT_START         = 0xFF9B7BFF; // #9B7BFF Lavender
+    public static final int ACCENT_END           = 0xFFA88BFA; // #A88BFA Soft lavender
+    public static final int ACCENT_GLOW          = withAlpha(0x9B7BFF, 0.38f);
+    public static final int PARTICLE_TINT        = 0xFFD8CCFF; // #D8CCFF
 
     // Eclipse second circle
     public static final int ECLIPSE_FILL         = withAlpha(PANEL_BG_HEX, 0.75f);
