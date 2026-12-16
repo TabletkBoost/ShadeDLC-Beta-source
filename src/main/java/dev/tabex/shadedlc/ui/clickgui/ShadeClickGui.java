@@ -34,6 +34,10 @@ public final class ShadeClickGui {
     private boolean handEditorOpen = false;
     private int handEditorTab = 0;
     private int handMaterialColor = 0xFF9B7BFF;
+    private static final int[] HAND_COLOR_PRESETS = {
+            0xFF9B7BFF, 0xFFB7A1FF, 0xFF7C8CFF,
+            0xFF6FB7D8, 0xFFD58BB7, 0xFFB58B70
+    };
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
@@ -461,24 +465,44 @@ public final class ShadeClickGui {
                     tx + 4f, tabY + 7f, 8f,
                     ShadePalette.scaleAlpha(selected ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, alpha));
         }
-        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD,
-                handEditorTab == 0 ? "ПАРАМЕТРЫ РУК" : handEditorTab == 1 ? "ЦВЕТ И МАТЕРИАЛ" : "ВЗМАХ РУКИ",
+        String sectionTitle = handEditorTab == 0 ? "ПАРАМЕТРЫ РУК"
+                : handEditorTab == 1 ? "ЦВЕТ И МАТЕРИАЛ" : "ВЗМАХ РУКИ";
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, sectionTitle,
                 panelX, tabY + 42f, 10f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
-        String[] rows = handEditorTab == 0
-                ? new String[]{"Отображение рук", "Левая рука", "Правая рука"}
-                : handEditorTab == 1
-                ? new String[]{"Цвет материала", "Оттенок", "Насыщенность"}
-                : new String[]{"Анимация взмаха", "Скорость", "Амплитуда"};
-        float rowY = tabY + 68f;
-        for (int i = 0; i < rows.length; i++) {
-            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, rows[i],
-                    panelX, rowY, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
-            gfx.drawRoundedRect(panelX, rowY + 19f, panelW, 5f, 3f,
-                    ShadePalette.withAlpha(0xFFFFFF, 0.09f * alpha), 0, 0f);
-            float ratio = i == 0 ? 0.72f : i == 1 ? 0.48f : 0.84f;
-            gfx.drawRoundedRect(panelX, rowY + 19f, panelW * ratio, 5f, 3f,
-                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
-            rowY += 58f;
+        if (handEditorTab == 1) {
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "Цвет материала",
+                    panelX, tabY + 68f, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+            float swatchSize = 20f;
+            float swatchGap = 8f;
+            for (int i = 0; i < HAND_COLOR_PRESETS.length; i++) {
+                int color = HAND_COLOR_PRESETS[i];
+                float sx = panelX + i * (swatchSize + swatchGap);
+                boolean selected = (handMaterialColor & 0x00FFFFFF) == (color & 0x00FFFFFF);
+                gfx.drawCircle(sx + swatchSize * 0.5f, tabY + 108f,
+                        swatchSize * 0.5f, ShadePalette.scaleAlpha(color, alpha),
+                        selected ? ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha) : 0,
+                        selected ? 2f : 0f);
+            }
+            String hex = String.format(Locale.ROOT, "#%06X", handMaterialColor & 0x00FFFFFF);
+            fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, hex,
+                    panelX, tabY + 132f, 9f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "Выберите готовый оттенок",
+                    panelX, tabY + 158f, 8.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+        } else {
+            String[] rows = handEditorTab == 0
+                    ? new String[]{"Отображение рук", "Левая рука", "Правая рука"}
+                    : new String[]{"Анимация взмаха", "Скорость", "Амплитуда"};
+            float rowY = tabY + 68f;
+            for (int i = 0; i < rows.length; i++) {
+                fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, rows[i],
+                        panelX, rowY, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+                gfx.drawRoundedRect(panelX, rowY + 19f, panelW, 5f, 3f,
+                        ShadePalette.withAlpha(0xFFFFFF, 0.09f * alpha), 0, 0f);
+                float ratio = i == 0 ? 0.72f : i == 1 ? 0.48f : 0.84f;
+                gfx.drawRoundedRect(panelX, rowY + 19f, panelW * ratio, 5f, 3f,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
+                rowY += 58f;
+            }
         }
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ПРЕДПРОСМОТР-МАКЕТ · НАСТРОЙКИ ПОКА ЛОКАЛЬНЫЕ",
                 panelX, y + h - 25f, 7f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
@@ -762,6 +786,20 @@ public final class ShadeClickGui {
             if (button == 0 && mouseY >= modalY + 58f && mouseY <= modalY + 82f
                     && mouseX >= panelX && mouseX <= panelX + panelW) {
                 handEditorTab = Math.max(0, Math.min(2, (int) ((mouseX - panelX) / (tabW + 4f))));
+                return true;
+            }
+            if (button == 0 && handEditorTab == 1
+                    && mouseY >= modalY + 154f && mouseY <= modalY + 174f
+                    && mouseX >= panelX && mouseX <= panelX + panelW) {
+                float swatchSize = 20f;
+                float swatchGap = 8f;
+                int index = (int) ((mouseX - panelX) / (swatchSize + swatchGap));
+                if (index >= 0 && index < HAND_COLOR_PRESETS.length) {
+                    float swatchX = panelX + index * (swatchSize + swatchGap);
+                    if (mouseX <= swatchX + swatchSize) {
+                        handMaterialColor = HAND_COLOR_PRESETS[index];
+                    }
+                }
                 return true;
             }
             return true;
