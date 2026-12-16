@@ -3,7 +3,7 @@
 
 layout(location = 0) in vec4 vertexColor;
 layout(location = 1) in vec2 localUv;
-layout(location = 2) in float cornerRadius;
+layout(location = 2) in vec2 shapeData;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -14,25 +14,28 @@ float sdRoundedBox(vec2 point, vec2 halfSize, float radius) {
 }
 
 void main() {
-    // UV derivatives recover the quad's logical dimensions without uniforms.
     vec2 uvPerPixel = max(fwidth(localUv), vec2(0.000001));
     vec2 halfSize = 0.5 / uvPerPixel;
     vec2 point = (localUv - vec2(0.5)) * (2.0 * halfSize);
 
-    float distanceToEdge;
-    if (cornerRadius < 0.0) {
-        distanceToEdge = length(point) - min(halfSize.x, halfSize.y);
-    } else {
-        distanceToEdge = sdRoundedBox(point, halfSize, cornerRadius);
+    float distanceToEdge = shapeData.x < 0.0
+            ? length(point) - min(halfSize.x, halfSize.y)
+            : sdRoundedBox(point, halfSize, shapeData.x);
+
+    float aa = max(fwidth(distanceToEdge), 0.0001);
+    float outerCoverage = 1.0 - smoothstep(-aa, aa, distanceToEdge);
+    float coverage = outerCoverage;
+
+    if (shapeData.y > 0.001) {
+        float innerCoverage = 1.0 - smoothstep(
+                -aa, aa, distanceToEdge + shapeData.y
+        );
+        coverage = outerCoverage * (1.0 - innerCoverage);
     }
 
-    float antialias = max(fwidth(distanceToEdge), 0.0001);
-    float coverage = 1.0 - smoothstep(-antialias, antialias, distanceToEdge);
     float alpha = vertexColor.a * coverage;
-
     if (alpha <= 0.0005) {
         discard;
     }
-
     fragColor = vec4(vertexColor.rgb, alpha);
 }

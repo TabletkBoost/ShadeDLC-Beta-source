@@ -11,12 +11,11 @@ layout(location = 3) in vec2 UV3;
 
 layout(location = 0) out vec4 vertexColor;
 layout(location = 1) out vec2 localUv;
-layout(location = 2) out float cornerRadius;
+layout(location = 2) out vec2 shapeData;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-
     vertexColor = Color * ColorModulator;
     localUv = UV0;
-    cornerRadius = UV3.x;
+    shapeData = UV3;
 }

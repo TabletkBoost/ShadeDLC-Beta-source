@@ -3,7 +3,6 @@ package dev.tabex.shadedlc.render.pipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -14,27 +13,16 @@ import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fc;
-
 import org.jspecify.annotations.Nullable;
 
-/**
- * One deferred, shader-backed quad for a procedural SDF shape.
- *
- * UV0 carries normalized local coordinates. UV3 carries the corner radius
- * (negative values select a circle) and is deliberately kept as two floats,
- * rather than packed into the normalized normal attribute.
- */
+/** A deferred GUI quad shaded by the procedural SDF pipeline. */
 public record SdfGuiElementRenderState(
         Matrix3x2fc pose,
-        int x0,
-        int y0,
-        int x1,
-        int y1,
-        int colorTopLeft,
-        int colorBottomLeft,
-        int colorBottomRight,
-        int colorTopRight,
+        int x0, int y0, int x1, int y1,
+        int colorTopLeft, int colorBottomLeft,
+        int colorBottomRight, int colorTopRight,
         float radius,
+        float strokeWidth,
         @Nullable ScreenRectangle scissorArea,
         @Nullable ScreenRectangle bounds
 ) implements GuiElementRenderState {
@@ -64,13 +52,9 @@ public record SdfGuiElementRenderState(
 
     public static SdfGuiElementRenderState create(
             Matrix3x2fc pose,
-            int x0,
-            int y0,
-            int x1,
-            int y1,
-            int leftColor,
-            int rightColor,
-            float radius,
+            int x0, int y0, int x1, int y1,
+            int leftColor, int rightColor,
+            float radius, float strokeWidth,
             @Nullable ScreenRectangle scissorArea
     ) {
         ScreenRectangle rectangle = new ScreenRectangle(x0, y0, x1 - x0, y1 - y0)
@@ -80,33 +64,25 @@ public record SdfGuiElementRenderState(
                 : scissorArea.intersection(rectangle);
 
         return new SdfGuiElementRenderState(
-                pose,
-                x0, y0, x1, y1,
+                pose, x0, y0, x1, y1,
                 leftColor, leftColor, rightColor, rightColor,
-                radius,
-                scissorArea,
-                clipped
+                radius, strokeWidth, scissorArea, clipped
         );
     }
 
     @Override
     public void buildVertices(VertexConsumer consumer) {
-        consumer.addVertexWith2DPose(this.pose, this.x0, this.y0)
-                .setUv(0.0F, 0.0F)
-                .setUv3(this.radius, 0.0F)
-                .setColor(this.colorTopLeft);
-        consumer.addVertexWith2DPose(this.pose, this.x0, this.y1)
-                .setUv(0.0F, 1.0F)
-                .setUv3(this.radius, 0.0F)
-                .setColor(this.colorBottomLeft);
-        consumer.addVertexWith2DPose(this.pose, this.x1, this.y1)
-                .setUv(1.0F, 1.0F)
-                .setUv3(this.radius, 0.0F)
-                .setColor(this.colorBottomRight);
-        consumer.addVertexWith2DPose(this.pose, this.x1, this.y0)
-                .setUv(1.0F, 0.0F)
-                .setUv3(this.radius, 0.0F)
-                .setColor(this.colorTopRight);
+        vertex(consumer, x0, y0, 0.0F, 0.0F, colorTopLeft);
+        vertex(consumer, x0, y1, 0.0F, 1.0F, colorBottomLeft);
+        vertex(consumer, x1, y1, 1.0F, 1.0F, colorBottomRight);
+        vertex(consumer, x1, y0, 1.0F, 0.0F, colorTopRight);
+    }
+
+    private void vertex(VertexConsumer consumer, int x, int y, float u, float v, int color) {
+        consumer.addVertexWith2DPose(pose, x, y)
+                .setUv(u, v)
+                .setUv3(radius, strokeWidth)
+                .setColor(color);
     }
 
     @Override
