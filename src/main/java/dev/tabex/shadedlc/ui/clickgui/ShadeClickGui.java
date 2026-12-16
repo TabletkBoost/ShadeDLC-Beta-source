@@ -27,25 +27,40 @@ public final class ShadeClickGui {
     private float scrollOffset = 0f;
     private String searchQuery = "";
     private boolean searchFocused = false;
+    private Module previewModule;
+    private boolean previewAuto = true;
+    private boolean previewRepeat = false;
+    private float previewPhase = 0f;
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
     private record Layout(float x, float y, float w, float h, float scale,
                           float sidebarW, float contentX, float contentY,
-                          float contentW, float contentH) {}
+                          float contentW, float contentH,
+                          float previewX, float previewW, boolean previewVisible) {}
 
     private Layout layoutFor(int screenW, int screenH, float progress) {
         float targetW = Math.min(screenW - 32f, Math.max(560f, Math.min(1120f, screenW * 0.66f)));
         float targetH = Math.min(screenH - 32f, Math.max(360f, Math.min(720f, screenH * 0.70f)));
+        boolean showPreview = previewModule != null;
+        float fit = showPreview ? Math.min(1f, (screenW - 32f) / (targetW + 12f)) : 1f;
+        float groupW = targetW * fit;
+        float mainBaseW = showPreview ? groupW * 0.78f : groupW;
+        float previewBaseW = showPreview ? groupW * 0.22f : 0f;
+        float gapBase = showPreview ? 12f * fit : 0f;
         float scale = 0.96f + 0.04f * Easing.clamp01(progress);
-        float w = targetW * scale;
-        float h = targetH * scale;
-        float x = (screenW - w) * 0.5f;
+        float w = mainBaseW * scale;
+        float previewW = previewBaseW * scale;
+        float h = targetH * fit * scale;
+        float totalW = (groupW + gapBase) * scale;
+        float x = (screenW - totalW) * 0.5f;
         float y = (screenH - h) * 0.5f;
         float sidebarW = w * 0.21f;
+        float previewX = x + w + gapBase * scale;
         return new Layout(x, y, w, h, scale, sidebarW,
                 x + sidebarW + 10f * scale, y + 48f * scale,
-                w - sidebarW - 20f * scale, h - 58f * scale);
+                w - sidebarW - 20f * scale, h - 58f * scale,
+                previewX, previewW, showPreview);
     }
 
     private record SearchBounds(float x, float y, float w, float h) {}
@@ -244,6 +259,12 @@ public final class ShadeClickGui {
                 mod.expandAnim().update(dt);
             }
         }
+        if (previewModule != null && (previewAuto || previewRepeat)) {
+            previewPhase += dt * (previewRepeat ? 2.4f : 0.8f);
+            if (previewPhase > (float) (Math.PI * 2.0)) {
+                previewPhase %= (float) (Math.PI * 2.0);
+            }
+        }
         float contentTotalH = getGridContentHeight(contentW);
         scrollOffset = Math.max(0f, Math.min(scrollOffset,
                 Math.max(0f, contentTotalH - contentH)));
@@ -283,12 +304,21 @@ public final class ShadeClickGui {
             float switchH = 16f;
             float switchX = cardX + cardW - switchW - 12f;
             float switchY = cardY + (HEADER_ROW_H - switchH) * 0.5f;
+            float keyX = switchX - keyW - 8f;
+            float previewButtonX = keyX - 34f;
+            boolean previewSelected = previewModule == mod;
+            gfx.drawRoundedRect(previewButtonX, switchY, 30f, switchH, 4f,
+                    ShadePalette.scaleAlpha(previewSelected ? ShadePalette.ACCENT_START : ShadePalette.HUD_PANEL_BG, progress),
+                    ShadePalette.scaleAlpha(previewSelected ? ShadePalette.ACCENT_END : ShadePalette.STROKE_SUBTLE, progress), 1f);
+            fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "VIEW",
+                    previewButtonX + 5f, switchY + 3f, 8f,
+                    ShadePalette.scaleAlpha(previewSelected ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, progress));
 
-            gfx.drawRoundedRect(switchX - keyW - 8f, switchY, keyW, switchH, 4f,
+            gfx.drawRoundedRect(keyX, switchY, keyW, switchH, 4f,
                     ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
                     ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1.0f);
             fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel,
-                    switchX - keyW - 3f, switchY + 2.5f, 10f,
+                    keyX + 5f, switchY + 2.5f, 10f,
                     ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
             int trackColor = ShadePalette.lerpColor(
@@ -327,6 +357,100 @@ public final class ShadeClickGui {
             }
         }
         gfx.popScissor();
+        if (layout.previewVisible()) {
+            renderPreviewPanel(gfx, fonts, layout, progress);
+        }
+    }
+
+    private void renderPreviewPanel(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts, Layout layout, float alpha
+    ) {
+        float x = layout.previewX();
+        float y = layout.y();
+        float w = layout.previewW();
+        float h = layout.h();
+        float s = layout.scale();
+        gfx.drawGlassPanel(x, y, w, h, 16f * s, 0f,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_DEFAULT, alpha));
+
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "Предпросмотр",
+                x + 14f * s, y + 15f * s, 12f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, previewModule.name(),
+                x + 14f * s, y + 34f * s, 10.5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+
+        float closeX = x + w - 27f * s;
+        float closeY = y + 12f * s;
+        gfx.drawRoundedRect(closeX, closeY, 16f * s, 16f * s, 5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "×",
+                closeX + 4.5f * s, closeY + 1f * s, 12f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+
+        float badgeW = 34f * s;
+        float badgeX = x + w - badgeW - 14f * s;
+        float badgeY = y + 56f * s;
+        boolean enabled = previewModule.isEnabled();
+        gfx.drawRoundedRect(badgeX, badgeY, badgeW, 16f * s, 8f * s,
+                ShadePalette.scaleAlpha(enabled ? ShadePalette.ACCENT_START : ShadePalette.CARD_BG, alpha * (enabled ? 0.34f : 1f)),
+                ShadePalette.scaleAlpha(enabled ? ShadePalette.ACCENT_END : ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, enabled ? "ON" : "OFF",
+                badgeX + 8f * s, badgeY + 3f * s, 8f * s,
+                ShadePalette.scaleAlpha(enabled ? ShadePalette.PARTICLE_TINT : ShadePalette.TEXT_SECONDARY, alpha));
+
+        float sceneX = x + 12f * s;
+        float sceneY = y + 82f * s;
+        float sceneW = w - 24f * s;
+        float sceneH = Math.max(90f * s, h - 154f * s);
+        gfx.drawRoundedRect(sceneX, sceneY, sceneW, sceneH, 10f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ICON_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+
+        float cx = sceneX + sceneW * 0.5f;
+        float cy = sceneY + sceneH * 0.48f;
+        float orbit = Math.min(sceneW, sceneH) * 0.27f;
+        gfx.drawCircle(cx, cy, orbit, 0,
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_DIVIDER, alpha), 1f);
+        float orbX = cx + (float) Math.cos(previewPhase) * orbit;
+        float orbY = cy + (float) Math.sin(previewPhase) * orbit * 0.58f;
+        gfx.drawGlow(orbX, orbY, 10f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_GLOW, alpha * 0.45f), 0.6f);
+        gfx.drawCircle(orbX, orbY, 5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.PARTICLE_TINT, alpha), 0, 0f);
+        gfx.drawCircle(cx, cy, 9f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
+
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ВИЗУАЛЬНЫЙ МАКЕТ",
+                sceneX + 8f * s, sceneY + sceneH - 17f * s, 7.5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+
+        float controlsY = y + h - 52f * s;
+        float controlGap = 5f * s;
+        float controlW = (w - 28f * s - controlGap * 2f) / 3f;
+        drawPreviewControl(gfx, fonts, x + 12f * s, controlsY, controlW, 24f * s,
+                previewAuto ? "Авто: да" : "Авто: нет", previewAuto, alpha, s);
+        drawPreviewControl(gfx, fonts, x + 12f * s + controlW + controlGap, controlsY,
+                controlW, 24f * s, previewRepeat ? "Повтор: да" : "Повтор: нет",
+                previewRepeat, alpha, s);
+        drawPreviewControl(gfx, fonts, x + 12f * s + (controlW + controlGap) * 2f,
+                controlsY, controlW, 24f * s, "Сброс", false, alpha, s);
+    }
+
+    private void drawPreviewControl(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, float h, String label,
+            boolean active, float alpha, float scale
+    ) {
+        gfx.drawRoundedRect(x, y, w, h, 6f * scale,
+                ShadePalette.scaleAlpha(active ? ShadePalette.ACCENT_START : ShadePalette.CARD_BG, alpha * (active ? 0.28f : 1f)),
+                ShadePalette.scaleAlpha(active ? ShadePalette.ACCENT_END : ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        float textW = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, label, 7.5f * scale);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, label,
+                x + Math.max(3f * scale, (w - textW) * 0.5f), y + 8f * scale,
+                7.5f * scale, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
     }
 
     private float renderBooleanRow(
@@ -501,6 +625,41 @@ public final class ShadeClickGui {
         listeningBind = null;
 
         Layout layout = layoutFor(screenW, screenH, openAnim.get());
+        if (layout.previewVisible()
+                && mouseX >= layout.previewX() && mouseX <= layout.previewX() + layout.previewW()
+                && mouseY >= layout.y() && mouseY <= layout.y() + layout.h()) {
+            float px = layout.previewX();
+            float py = layout.y();
+            float pw = layout.previewW();
+            float scale = layout.scale();
+            if (button == 0 && mouseX >= px + pw - 30f * scale
+                    && mouseY >= py + 8f * scale && mouseY <= py + 32f * scale) {
+                previewModule = null;
+                return true;
+            }
+            float controlsY = py + layout.h() - 52f * scale;
+            float gap = 5f * scale;
+            float controlW = (pw - 28f * scale - gap * 2f) / 3f;
+            if (button == 0 && mouseY >= controlsY && mouseY <= controlsY + 24f * scale) {
+                float relativeX = (float) mouseX - (px + 12f * scale);
+                if (relativeX >= 0f && relativeX <= controlW) {
+                    previewAuto = !previewAuto;
+                    return true;
+                }
+                if (relativeX >= controlW + gap && relativeX <= controlW * 2f + gap) {
+                    previewRepeat = !previewRepeat;
+                    return true;
+                }
+                if (relativeX >= (controlW + gap) * 2f) {
+                    previewPhase = 0f;
+                    previewAuto = true;
+                    previewRepeat = false;
+                    return true;
+                }
+            }
+            return true;
+        }
+
         float x = layout.x();
         float y = layout.y();
         float sbW = layout.sidebarW();
@@ -544,6 +703,19 @@ public final class ShadeClickGui {
 
             float switchW = 30f;
             float switchX = cardX + cardW - switchW - 12f;
+            float switchH = 16f;
+            float switchY = cardY + (HEADER_ROW_H - switchH) * 0.5f;
+            String keyLabel = formatKey(mod.keyCode());
+            float keyW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel, 10f) + 10f;
+            float keyX = switchX - keyW - 8f;
+            float previewButtonX = keyX - 34f;
+            if (button == 0 && mouseX >= previewButtonX && mouseX <= previewButtonX + 30f
+                    && mouseY >= switchY && mouseY <= switchY + switchH
+                    && mouseY >= cardY && mouseY <= cardY + HEADER_ROW_H) {
+                previewModule = previewModule == mod ? null : mod;
+                previewPhase = 0f;
+                return true;
+            }
             if (button == 0 && mouseX >= switchX - 4f && mouseX <= switchX + switchW + 4f
                     && mouseY >= cardY && mouseY <= cardY + HEADER_ROW_H) {
                 mod.toggle();
