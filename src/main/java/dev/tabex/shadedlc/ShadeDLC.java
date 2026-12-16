@@ -56,9 +56,6 @@ public final class ShadeDLC {
 
         watermarkHud.render(gfx, fontShade, fps, pingMs);
 
-        if (clickGui.isOpen()) {
-            clickGui.render(gfx, fontShade, (int) logicalW, (int) logicalH, 0.0, 0.0, dt);
-        }
     }
 
     public EventBus eventBus() { return eventBus; }
