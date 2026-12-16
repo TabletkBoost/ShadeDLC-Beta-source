@@ -126,11 +126,13 @@ public final class ShadeClickScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isEscape()) {
-            onClose();
+        // Give focused GUI controls (search and keybind capture) first chance
+        // to consume Escape before treating it as a screen-close request.
+        if (clickGui.keyPressed(event.key())) {
             return true;
         }
-        if (clickGui.keyPressed(event.key())) {
+        if (event.isEscape()) {
+            onClose();
             return true;
         }
         return super.keyPressed(event);
