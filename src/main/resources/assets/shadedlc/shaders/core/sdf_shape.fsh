@@ -14,21 +14,30 @@ float sdRoundedBox(vec2 point, vec2 halfSize, float radius) {
 }
 
 void main() {
+    // Derivatives convert normalized quad UVs into framebuffer-pixel units.
+    // Shape parameters are ratios, so radii and strokes scale with GUI scale
+    // and any active pose transform instead of becoming too thin at HiDPI.
     vec2 uvPerPixel = max(fwidth(localUv), vec2(0.000001));
     vec2 halfSize = 0.5 / uvPerPixel;
     vec2 point = (localUv - vec2(0.5)) * (2.0 * halfSize);
+    float minHalfSize = min(halfSize.x, halfSize.y);
 
-    float distanceToEdge = shapeData.x < 0.0
-            ? length(point) - min(halfSize.x, halfSize.y)
-            : sdRoundedBox(point, halfSize, shapeData.x);
+    float distanceToEdge;
+    if (shapeData.x < 0.0) {
+        distanceToEdge = length(point) - minHalfSize;
+    } else {
+        float radiusPx = shapeData.x * (2.0 * minHalfSize);
+        distanceToEdge = sdRoundedBox(point, halfSize, radiusPx);
+    }
 
     float aa = max(fwidth(distanceToEdge), 0.0001);
     float outerCoverage = 1.0 - smoothstep(-aa, aa, distanceToEdge);
     float coverage = outerCoverage;
 
-    if (shapeData.y > 0.001) {
+    float strokePx = shapeData.y * (2.0 * minHalfSize);
+    if (strokePx > 0.001) {
         float innerCoverage = 1.0 - smoothstep(
-                -aa, aa, distanceToEdge + shapeData.y
+                -aa, aa, distanceToEdge + strokePx
         );
         coverage = outerCoverage * (1.0 - innerCoverage);
     }
