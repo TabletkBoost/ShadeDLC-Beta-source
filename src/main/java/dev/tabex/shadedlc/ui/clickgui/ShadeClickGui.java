@@ -18,7 +18,7 @@ public final class ShadeClickGui {
 
     private static final float BASE_WINDOW_W = 560f;
     private static final float BASE_WINDOW_H = 360f;
-    private static final float SIDEBAR_W = 142f;
+    private static final float SIDEBAR_W = 124f;
     private static final float HEADER_ROW_H = 44f;
 
     private final List<Module> modules;
@@ -90,7 +90,7 @@ public final class ShadeClickGui {
 
         // Backdrop glass window
         gfx.drawGlassPanel(
-                x, y, w, h, 12f, 16f * progress,
+                x, y, w, h, 20f, 16f * progress,
                 ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
                 ShadePalette.scaleAlpha(ShadePalette.STROKE_DEFAULT, progress)
         );
@@ -98,7 +98,7 @@ public final class ShadeClickGui {
         // Left category sidebar
         float sbW = layout.sidebarW();
         gfx.drawRoundedRect(
-                x + 8f, y + 8f, sbW - 8f, h - 16f, 9f,
+                x + 8f, y + 8f, sbW - 8f, h - 16f, 12f,
                 ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
                 ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress),
                 1.0f
@@ -180,7 +180,7 @@ public final class ShadeClickGui {
 
             // Outer card container
             gfx.drawRoundedRect(
-                    contentX, cursorY, contentW, totalCardH, 8f,
+                    contentX, cursorY, contentW, totalCardH, 11f,
                     ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
                     ShadePalette.scaleAlpha(cardStroke, progress),
                     1.0f
