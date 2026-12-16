@@ -826,14 +826,14 @@ public final class ShadeClickGui {
         }
     }
 
-    public void mouseScrolled(
+    public boolean mouseScrolled(
             double mouseX,
             double mouseY,
             double verticalAmount,
             int screenW,
             int screenH
     ) {
-        if (!open || verticalAmount == 0.0) return;
+        if (!open || verticalAmount == 0.0) return false;
 
         Layout layout = layoutFor(screenW, screenH, openAnim.get());
         float contentX = layout.contentX();
@@ -845,7 +845,7 @@ public final class ShadeClickGui {
         // space remain available to the game screen.
         if (mouseX < contentX || mouseX > contentX + contentW
                 || mouseY < contentY || mouseY > contentY + contentH) {
-            return;
+            return false;
         }
 
         float contentTotalH = getGridContentHeight(contentW);
@@ -854,6 +854,7 @@ public final class ShadeClickGui {
                 maxScroll,
                 scrollOffset - (float) (verticalAmount * 22.0)
         ));
+        return true;
     }
 
     public boolean keyPressed(int keyCode) {
