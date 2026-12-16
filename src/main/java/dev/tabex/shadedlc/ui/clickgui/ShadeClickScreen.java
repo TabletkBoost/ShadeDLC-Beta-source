@@ -80,7 +80,7 @@ public final class ShadeClickScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int button = toGuiButton(event.button().button());
+        int button = toGuiButton(event.button());
         if (button >= 0 && clickGui.mouseClicked(
                 event.x(), event.y(), button, width, height, fonts
         )) {
@@ -141,10 +141,9 @@ public final class ShadeClickScreen extends Screen {
         super.onClose();
     }
 
-    private static int toGuiButton(int sdlButton) {
-        return switch (sdlButton) {
-            case 1 -> 0;
-            case 3 -> 1;
+    private static int toGuiButton(int button) {
+        return switch (button) {
+            case 0, 1, 2 -> button;
             default -> -1;
         };
     }
