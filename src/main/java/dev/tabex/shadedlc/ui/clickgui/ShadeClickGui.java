@@ -166,6 +166,8 @@ public final class ShadeClickGui {
         if (!open) {
             draggingSlider = null;
             listeningBind = null;
+            handEditorOpen = false;
+            searchFocused = false;
         }
     }
 
@@ -789,7 +791,7 @@ public final class ShadeClickGui {
                 return true;
             }
             if (button == 0 && handEditorTab == 1
-                    && mouseY >= modalY + 154f && mouseY <= modalY + 174f
+                    && mouseY >= modalY + 156f && mouseY <= modalY + 176f
                     && mouseX >= panelX && mouseX <= panelX + panelW) {
                 float swatchSize = 20f;
                 float swatchGap = 8f;
