@@ -91,7 +91,7 @@ public final class ShadeClickScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        int button = toGuiButton(event.button().button());
+        int button = toGuiButton(event.button());
         if (button >= 0) {
             clickGui.mouseReleased(event.x(), event.y(), button);
             return true;
@@ -101,7 +101,7 @@ public final class ShadeClickScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
-        int button = toGuiButton(event.button().button());
+        int button = toGuiButton(event.button());
         if (button >= 0) {
             clickGui.mouseDragged(event.x(), event.y(), button);
             return true;
