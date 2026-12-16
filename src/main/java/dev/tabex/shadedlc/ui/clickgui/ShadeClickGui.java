@@ -301,7 +301,7 @@ public final class ShadeClickGui {
 
             int cardStroke = ShadePalette.lerpColor(
                     ShadePalette.STROKE_SUBTLE,
-                    ShadePalette.withAlpha(0x6366F1, 0.45f),
+                    ShadePalette.withAlpha(0x9B7BFF, 0.45f),
                     tAnim
             );
             gfx.drawRoundedRect(
