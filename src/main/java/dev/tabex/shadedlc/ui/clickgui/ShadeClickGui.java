@@ -33,12 +33,14 @@ public final class ShadeClickGui {
                           float contentW, float contentH) {}
 
     private Layout layoutFor(int screenW, int screenH, float progress) {
+        float targetW = Math.min(screenW - 32f, Math.max(560f, Math.min(1120f, screenW * 0.66f)));
+        float targetH = Math.min(screenH - 32f, Math.max(360f, Math.min(720f, screenH * 0.70f)));
         float scale = 0.96f + 0.04f * Easing.clamp01(progress);
-        float w = BASE_WINDOW_W * scale;
-        float h = BASE_WINDOW_H * scale;
+        float w = targetW * scale;
+        float h = targetH * scale;
         float x = (screenW - w) * 0.5f;
         float y = (screenH - h) * 0.5f;
-        float sidebarW = SIDEBAR_W * scale;
+        float sidebarW = w * 0.21f;
         return new Layout(x, y, w, h, scale, sidebarW,
                 x + sidebarW + 10f * scale, y + 10f * scale,
                 w - sidebarW - 20f * scale, h - 20f * scale);
