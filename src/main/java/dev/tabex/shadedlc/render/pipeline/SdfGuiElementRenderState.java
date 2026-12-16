@@ -21,8 +21,8 @@ public record SdfGuiElementRenderState(
         int x0, int y0, int x1, int y1,
         int colorTopLeft, int colorBottomLeft,
         int colorBottomRight, int colorTopRight,
-        float radius,
-        float strokeWidth,
+        float radiusRatio,
+        float strokeRatio,
         @Nullable ScreenRectangle scissorArea,
         @Nullable ScreenRectangle bounds
 ) implements GuiElementRenderState {
@@ -57,6 +57,17 @@ public record SdfGuiElementRenderState(
             float radius, float strokeWidth,
             @Nullable ScreenRectangle scissorArea
     ) {
+        int width = Math.max(1, x1 - x0);
+        int height = Math.max(1, y1 - y0);
+        float minDimension = Math.min(width, height);
+
+        // Store shape dimensions as ratios. The fragment shader converts them
+        // back to framebuffer pixels, so GUI scale and pose transforms are handled.
+        float radiusRatio = radius < 0.0F
+                ? -1.0F
+                : Math.max(0.0F, Math.min(0.5F, radius / minDimension));
+        float strokeRatio = Math.max(0.0F, strokeWidth / minDimension);
+
         ScreenRectangle rectangle = new ScreenRectangle(x0, y0, x1 - x0, y1 - y0)
                 .transformMaxBounds(pose);
         ScreenRectangle clipped = scissorArea == null
@@ -66,7 +77,7 @@ public record SdfGuiElementRenderState(
         return new SdfGuiElementRenderState(
                 pose, x0, y0, x1, y1,
                 leftColor, leftColor, rightColor, rightColor,
-                radius, strokeWidth, scissorArea, clipped
+                radiusRatio, strokeRatio, scissorArea, clipped
         );
     }
 
@@ -81,7 +92,7 @@ public record SdfGuiElementRenderState(
     private void vertex(VertexConsumer consumer, int x, int y, float u, float v, int color) {
         consumer.addVertexWith2DPose(pose, x, y)
                 .setUv(u, v)
-                .setUv3(radius, strokeWidth)
+                .setUv3(radiusRatio, strokeRatio)
                 .setColor(color);
     }
 
