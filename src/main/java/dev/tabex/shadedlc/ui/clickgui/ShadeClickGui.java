@@ -129,6 +129,19 @@ public final class ShadeClickGui {
         float contentW = w - sbW - 20f;
         float contentH = h - 20f;
 
+        float contentTotalH = 0f;
+        for (Module mod : modules) {
+            if (mod.category() != selectedCategory) continue;
+            float expanded = Easing.easeOutCubic(mod.expandAnim().get());
+            contentTotalH += HEADER_ROW_H
+                    + mod.getSettingsPanelHeight() * expanded
+                    + 8f;
+        }
+        scrollOffset = Math.max(0f, Math.min(
+                scrollOffset,
+                Math.max(0f, contentTotalH - contentH)
+        ));
+
         gfx.pushScissor(contentX, contentY, contentW, contentH);
 
         float cursorY = contentY - scrollOffset;
@@ -433,6 +446,11 @@ public final class ShadeClickGui {
         float contentX = x + SIDEBAR_W + 10f;
         float contentY = y + 10f;
         float contentW = BASE_WINDOW_W - SIDEBAR_W - 20f;
+        float contentH = BASE_WINDOW_H - 20f;
+        if (mouseX < contentX || mouseX > contentX + contentW
+                || mouseY < contentY || mouseY > contentY + contentH) {
+            return false;
+        }
         float cursorY = contentY - scrollOffset;
 
         for (Module mod : modules) {
