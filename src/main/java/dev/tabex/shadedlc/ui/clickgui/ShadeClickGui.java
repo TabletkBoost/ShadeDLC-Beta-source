@@ -807,7 +807,6 @@ public final class ShadeClickGui {
             return true;
         }
 
-        Layout layout = layoutFor(screenW, screenH, openAnim.get());
         if (layout.previewVisible()
                 && mouseX >= layout.previewX() && mouseX <= layout.previewX() + layout.previewW()
                 && mouseY >= layout.y() && mouseY <= layout.y() + layout.h()) {
