@@ -16,10 +16,13 @@ public final class GlassRenderEngine {
         SDF_CIRCLE,
         BLOOM_GLOW,
         SCISSOR_PUSH,
-        SCISSOR_POP
+        SCISSOR_POP,
+        TEXT
     }
 
     public interface ShaderCommandBackend {
+        default void executeTextCommand(String text, float x, float y, float sizePx, int argb) {}
+
         void execute2DCommand(
                 PassType pass,
                 float x, float y, float w, float h,
