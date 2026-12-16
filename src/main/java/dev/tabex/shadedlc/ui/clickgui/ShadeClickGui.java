@@ -620,15 +620,7 @@ public final class ShadeClickGui {
             return;
         }
 
-        float contentTotalH = 0f;
-        for (Module mod : modules) {
-            if (mod.category() != selectedCategory) continue;
-            float expanded = Easing.easeOutCubic(mod.expandAnim().get());
-            contentTotalH += HEADER_ROW_H
-                    + mod.getSettingsPanelHeight() * expanded
-                    + 8f;
-        }
-
+        float contentTotalH = getGridContentHeight(contentW);
         float maxScroll = Math.max(0f, contentTotalH - contentH);
         scrollOffset = Math.max(0f, Math.min(
                 maxScroll,
