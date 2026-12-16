@@ -491,8 +491,8 @@ public final class ShadeClickGui {
         if (handEditorTab == 1) {
             fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "Цвет материала",
                     panelX, tabY + 68f, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
-            float swatchSize = 20f;
-            float swatchGap = 8f;
+            float swatchGap = Math.min(8f, Math.max(3f, (panelW - 84f) / 5f));
+            float swatchSize = Math.min(20f, (panelW - swatchGap * 5f) / 6f);
             for (int i = 0; i < HAND_COLOR_PRESETS.length; i++) {
                 int color = HAND_COLOR_PRESETS[i];
                 float sx = panelX + i * (swatchSize + swatchGap);
@@ -834,8 +834,8 @@ public final class ShadeClickGui {
             if (button == 0 && handEditorTab == 1
                     && mouseY >= modalY + 156f && mouseY <= modalY + 176f
                     && mouseX >= panelX && mouseX <= panelX + panelW) {
-                float swatchSize = 20f;
-                float swatchGap = 8f;
+                float swatchGap = Math.min(8f, Math.max(3f, (panelW - 84f) / 5f));
+                float swatchSize = Math.min(20f, (panelW - swatchGap * 5f) / 6f);
                 int index = (int) ((mouseX - panelX) / (swatchSize + swatchGap));
                 if (index >= 0 && index < HAND_COLOR_PRESETS.length) {
                     float swatchX = panelX + index * (swatchSize + swatchGap);
