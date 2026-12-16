@@ -1,11 +1,11 @@
 package dev.tabex.shadedlc.render.pipeline;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-
 /**
- * Self-contained SDF + Kawase Blur + Bloom 2D/3D render engine for ShadeDLC.
- * Submits packed vertex/instance descriptors directly to the custom Vulkan/shader backend.
+ * Deferred GUI command façade for ShadeDLC's render pipeline.
+ *
+ * <p>The current backend implements procedural SDF shapes and scissor state.
+ * Region blur and bloom remain explicit pass types, but are not rendered yet;
+ * callers must not treat those requests as completed visual effects.</p>
  */
 public final class GlassRenderEngine {
 
@@ -33,12 +33,14 @@ public final class GlassRenderEngine {
     }
 
     private final ShaderCommandBackend backend;
-    private final ByteBuffer scratch = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder());
-
     public GlassRenderEngine(ShaderCommandBackend backend) {
         this.backend = backend;
     }
 
+    /**
+     * Submits a translucent panel and requests a background blur when desired.
+     * The blur request is currently a reserved pass and is not yet implemented.
+     */
     public void drawGlassPanel(float x, float y, float w, float h, float radius, float blurStrength, int fillArgb, int strokeArgb) {
         if (blurStrength > 0f) {
             backend.execute2DCommand(PassType.BLUR_REGION, x, y, w, h, radius, 0f, fillArgb, 0, 0, blurStrength);
