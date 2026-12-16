@@ -46,6 +46,61 @@ public final class ShadeClickGui {
                 w - sidebarW - 20f * scale, h - 20f * scale);
     }
 
+    private record CardLayout(Module module, float x, float y, float w,
+                               float height, float settingsHeight, float expand, float toggle) {}
+
+    private List<CardLayout> buildCardLayouts(float contentX, float contentY,
+                                               float contentW, float contentH) {
+        List<Module> visible = modules.stream()
+                .filter(module -> module.category() == selectedCategory)
+                .toList();
+        List<CardLayout> cards = new java.util.ArrayList<>(visible.size());
+        float gap = 10f;
+        float cardW = (contentW - gap) * 0.5f;
+        float rowY = contentY - scrollOffset;
+        for (int i = 0; i < visible.size(); i += 2) {
+            Module left = visible.get(i);
+            float leftExpand = Easing.easeOutCubic(left.expandAnim().get());
+            float leftSettings = left.getSettingsPanelHeight() * leftExpand;
+            float leftHeight = HEADER_ROW_H + leftSettings;
+
+            Module right = i + 1 < visible.size() ? visible.get(i + 1) : null;
+            float rightExpand = right == null ? 0f : Easing.easeOutCubic(right.expandAnim().get());
+            float rightSettings = right == null ? 0f : right.getSettingsPanelHeight() * rightExpand;
+            float rightHeight = right == null ? 0f : HEADER_ROW_H + rightSettings;
+            float rowHeight = Math.max(leftHeight, rightHeight);
+
+            cards.add(new CardLayout(left, contentX, rowY, cardW, leftHeight,
+                    leftSettings, leftExpand, left.toggleAnim().get()));
+            if (right != null) {
+                cards.add(new CardLayout(right, contentX + cardW + gap, rowY, cardW,
+                        rightHeight, rightSettings, rightExpand, right.toggleAnim().get()));
+            }
+            rowY += rowHeight + 8f;
+        }
+        return cards;
+    }
+
+    private float getGridContentHeight(float contentW) {
+        List<Module> visible = modules.stream()
+                .filter(module -> module.category() == selectedCategory)
+                .toList();
+        float total = 0f;
+        for (int i = 0; i < visible.size(); i += 2) {
+            Module left = visible.get(i);
+            float leftHeight = HEADER_ROW_H
+                    + left.getSettingsPanelHeight() * Easing.easeOutCubic(left.expandAnim().get());
+            float rightHeight = 0f;
+            if (i + 1 < visible.size()) {
+                Module right = visible.get(i + 1);
+                rightHeight = HEADER_ROW_H
+                        + right.getSettingsPanelHeight() * Easing.easeOutCubic(right.expandAnim().get());
+            }
+            total += Math.max(leftHeight, rightHeight) + 8f;
+        }
+        return Math.max(0f, total - 8f);
+    }
+
     // Active drag & bind states
     private Setting.SliderSetting draggingSlider = null;
     private float dragTrackX = 0f;
@@ -148,114 +203,79 @@ public final class ShadeClickGui {
         float contentW = layout.contentW();
         float contentH = layout.contentH();
 
-        float contentTotalH = 0f;
         for (Module mod : modules) {
-            if (mod.category() != selectedCategory) continue;
-            float expanded = Easing.easeOutCubic(mod.expandAnim().get());
-            contentTotalH += HEADER_ROW_H
-                    + mod.getSettingsPanelHeight() * expanded
-                    + 8f;
+            if (mod.category() == selectedCategory) {
+                mod.toggleAnim().update(dt);
+                mod.expandAnim().update(dt);
+            }
         }
-        scrollOffset = Math.max(0f, Math.min(
-                scrollOffset,
-                Math.max(0f, contentTotalH - contentH)
-        ));
+        float contentTotalH = getGridContentHeight(contentW);
+        scrollOffset = Math.max(0f, Math.min(scrollOffset,
+                Math.max(0f, contentTotalH - contentH)));
 
         gfx.pushScissor(contentX, contentY, contentW, contentH);
-
-        float cursorY = contentY - scrollOffset;
-        for (Module mod : modules) {
-            if (mod.category() != selectedCategory) continue;
-
-            float tAnim = mod.toggleAnim().update(dt);
-            float eRaw = mod.expandAnim().update(dt);
-            float eEase = Easing.easeOutCubic(eRaw);
-
-            float settingsH = mod.getSettingsPanelHeight() * eEase;
-            float totalCardH = HEADER_ROW_H + settingsH;
+        for (CardLayout card : buildCardLayouts(contentX, contentY, contentW, contentH)) {
+            Module mod = card.module();
+            float cardX = card.x();
+            float cardY = card.y();
+            float cardW = card.w();
+            float totalCardH = card.height();
+            float settingsH = card.settingsHeight();
+            float eEase = card.expand();
+            float tAnim = card.toggle();
 
             int cardStroke = ShadePalette.lerpColor(
                     ShadePalette.STROKE_SUBTLE,
                     ShadePalette.withAlpha(0x6366F1, 0.45f),
                     tAnim
             );
-
-            // Outer card container
             gfx.drawRoundedRect(
-                    contentX, cursorY, contentW, totalCardH, 11f,
+                    cardX, cardY, cardW, totalCardH, 11f,
                     ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
-                    ShadePalette.scaleAlpha(cardStroke, progress),
-                    1.0f
+                    ShadePalette.scaleAlpha(cardStroke, progress), 1.0f
             );
 
-            // Header title & subtitle
-            fonts.drawString(
-                    FontFamily.PLUS_JAKARTA_SEMIBOLD, mod.name(),
-                    contentX + 12f, cursorY + 8f, 12.5f,
-                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress)
-            );
-            fonts.drawString(
-                    FontFamily.PLUS_JAKARTA_MEDIUM, mod.subtitle(),
-                    contentX + 12f, cursorY + 24f, 10.5f,
-                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress)
-            );
+            fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, mod.name(),
+                    cardX + 12f, cardY + 8f, 12.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, mod.subtitle(),
+                    cardX + 12f, cardY + 24f, 10.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
-            // Keybind chip
             String keyLabel = formatKey(mod.keyCode());
             float keyW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel, 10f) + 10f;
             float switchW = 30f;
             float switchH = 16f;
-            float switchX = contentX + contentW - switchW - 12f;
-            float switchY = cursorY + (HEADER_ROW_H - switchH) * 0.5f;
+            float switchX = cardX + cardW - switchW - 12f;
+            float switchY = cardY + (HEADER_ROW_H - switchH) * 0.5f;
 
-            gfx.drawRoundedRect(
-                    switchX - keyW - 8f, switchY, keyW, switchH, 4f,
+            gfx.drawRoundedRect(switchX - keyW - 8f, switchY, keyW, switchH, 4f,
                     ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
-                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress),
-                    1.0f
-            );
-            fonts.drawString(
-                    FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel,
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1.0f);
+            fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel,
                     switchX - keyW - 3f, switchY + 2.5f, 10f,
-                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress)
-            );
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
-            // Toggle pill
             int trackColor = ShadePalette.lerpColor(
-                    ShadePalette.withAlpha(0xFFFFFF, 0.10f),
-                    ShadePalette.ACCENT_START,
-                    tAnim
-            );
-            gfx.drawRoundedRect(
-                    switchX, switchY, switchW, switchH, switchH * 0.5f,
-                    ShadePalette.scaleAlpha(trackColor, progress), 0, 0f
-            );
+                    ShadePalette.withAlpha(0xFFFFFF, 0.10f), ShadePalette.ACCENT_START, tAnim);
+            gfx.drawRoundedRect(switchX, switchY, switchW, switchH, switchH * 0.5f,
+                    ShadePalette.scaleAlpha(trackColor, progress), 0, 0f);
             float knobX = switchX + 3f + (switchW - 16f) * tAnim;
-            gfx.drawCircle(
-                    knobX + 5f, switchY + switchH * 0.5f, 5f,
-                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress), 0, 0f
-            );
+            gfx.drawCircle(knobX + 5f, switchY + switchH * 0.5f, 5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress), 0, 0f);
 
-            // Expanded settings section clipped smoothly
             if (eEase > 0.01f && !mod.settings().isEmpty()) {
-                float panelX = contentX + 8f;
-                float panelY = cursorY + HEADER_ROW_H;
-                float panelW = contentW - 16f;
-
+                float panelX = cardX + 8f;
+                float panelY = cardY + HEADER_ROW_H;
+                float panelW = cardW - 16f;
                 gfx.pushScissor(panelX, panelY, panelW, Math.max(1f, settingsH - 4f));
-
-                // Subtle separator line
-                gfx.drawRoundedRect(
-                        panelX + 4f, panelY, panelW - 8f, 1f, 0f,
-                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress * eEase), 0, 0f
-                );
+                gfx.drawRoundedRect(panelX + 4f, panelY, panelW - 8f, 1f, 0f,
+                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress * eEase), 0, 0f);
 
                 float rowY = panelY + 6f;
                 float rowAlpha = progress * eEase;
-
                 for (Setting<?> setting : mod.settings()) {
                     if (!setting.isVisible()) continue;
-
                     if (setting instanceof Setting.BooleanSetting boolSet) {
                         rowY = renderBooleanRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, boolSet, rowAlpha);
                     } else if (setting instanceof Setting.SliderSetting sliderSet) {
@@ -268,8 +288,10 @@ public final class ShadeClickGui {
                         rowY = renderColorRow(gfx, panelX + 4f, rowY, panelW - 8f, colorSet, rowAlpha);
                     }
                 }
-
                 gfx.popScissor();
+            }
+        }
+        gfx.popScissor();
             }
 
             cursorY += totalCardH + 8f;
