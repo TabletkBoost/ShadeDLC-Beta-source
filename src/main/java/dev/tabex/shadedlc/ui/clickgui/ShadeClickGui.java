@@ -31,6 +31,9 @@ public final class ShadeClickGui {
     private boolean previewAuto = true;
     private boolean previewRepeat = false;
     private float previewPhase = 0f;
+    private boolean handEditorOpen = false;
+    private int handEditorTab = 0;
+    private int handMaterialColor = 0xFF9B7BFF;
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
@@ -265,6 +268,13 @@ public final class ShadeClickGui {
         fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "RU",
                 languageX + 7f * scale, search.y() + 7f * scale, 9f * scale,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
+        float handButtonX = languageX - 62f * scale;
+        gfx.drawRoundedRect(handButtonX, search.y(), 56f * scale, 24f * scale, 7f * scale,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "РУКИ",
+                handButtonX + 9f * scale, search.y() + 7f * scale, 8.5f * scale,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
         // Right module list viewport
         float contentX = layout.contentX();
@@ -379,6 +389,99 @@ public final class ShadeClickGui {
         if (layout.previewVisible()) {
             renderPreviewPanel(gfx, fonts, layout, progress);
         }
+        if (handEditorOpen) {
+            renderHandEditor(gfx, fonts, screenW, screenH, progress);
+        }
+    }
+
+    private void renderHandEditor(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts, int screenW, int screenH, float alpha
+    ) {
+        float w = Math.min(screenW - 40f, 760f);
+        float h = Math.min(screenH - 40f, 500f);
+        float x = (screenW - w) * 0.5f;
+        float y = (screenH - h) * 0.5f;
+        gfx.drawRoundedRect(0f, 0f, screenW, screenH, 0f,
+                ShadePalette.withAlpha(0x08070D, 0.68f * alpha), 0, 0f);
+        gfx.drawGlassPanel(x, y, w, h, 19f, 0f,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_DEFAULT, alpha));
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "КАСТОМИЗАЦИЯ РУК",
+                x + 20f, y + 18f, 14f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+        float closeX = x + w - 86f;
+        gfx.drawRoundedRect(closeX, y + 12f, 66f, 25f, 7f,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.22f),
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "✓ ГОТОВО",
+                closeX + 8f, y + 20f, 9f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+
+        float bodyY = y + 54f;
+        float leftW = w * 0.57f;
+        float viewerX = x + 16f;
+        float viewerW = leftW - 20f;
+        float bodyH = h - 72f;
+        gfx.drawRoundedRect(viewerX, bodyY, viewerW, bodyH, 12f,
+                ShadePalette.withAlpha(0x11131B, 0.96f),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        for (int i = 0; i < 7; i++) {
+            float gx = viewerX + 18f + i * (viewerW - 36f) / 6f;
+            gfx.drawRoundedRect(gx, bodyY + 18f, 1f, bodyH - 36f, 0f,
+                    ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
+        }
+        for (int i = 0; i < 6; i++) {
+            float gy = bodyY + 20f + i * (bodyH - 40f) / 5f;
+            gfx.drawRoundedRect(viewerX + 18f, gy, viewerW - 36f, 1f, 0f,
+                    ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
+        }
+        float handY = bodyY + bodyH * 0.48f;
+        int handColor = ShadePalette.lerpColor(0xFFB8A4A0, handMaterialColor, handEditorTab == 1 ? 0.35f : 0.12f);
+        gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f, 30f, 76f, 12f,
+                ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
+        gfx.drawRoundedRect(viewerX + viewerW * 0.54f, handY - 26f, 30f, 76f, 12f,
+                ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ЛЕВАЯ",
+                viewerX + viewerW * 0.30f, bodyY + bodyH - 27f, 9f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ПРАВАЯ",
+                viewerX + viewerW * 0.52f, bodyY + bodyH - 27f, 9f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+
+        float panelX = viewerX + viewerW + 14f;
+        float panelW = x + w - 16f - panelX;
+        String[] tabs = {"Руки", "Материал", "Анимация"};
+        float tabY = bodyY + 4f;
+        float tabW = (panelW - 8f) / 3f;
+        for (int i = 0; i < tabs.length; i++) {
+            float tx = panelX + i * (tabW + 4f);
+            boolean selected = handEditorTab == i;
+            gfx.drawRoundedRect(tx, tabY, tabW, 24f, 6f,
+                    ShadePalette.scaleAlpha(selected ? ShadePalette.ACCENT_START : ShadePalette.CARD_BG, alpha * (selected ? 0.30f : 1f)),
+                    ShadePalette.scaleAlpha(selected ? ShadePalette.ACCENT_END : ShadePalette.STROKE_SUBTLE, alpha), 1f);
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, tabs[i],
+                    tx + 4f, tabY + 7f, 8f,
+                    ShadePalette.scaleAlpha(selected ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, alpha));
+        }
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD,
+                handEditorTab == 0 ? "ПАРАМЕТРЫ РУК" : handEditorTab == 1 ? "ЦВЕТ И МАТЕРИАЛ" : "ВЗМАХ РУКИ",
+                panelX, tabY + 42f, 10f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+        String[] rows = handEditorTab == 0
+                ? new String[]{"Отображение рук", "Левая рука", "Правая рука"}
+                : handEditorTab == 1
+                ? new String[]{"Цвет материала", "Оттенок", "Насыщенность"}
+                : new String[]{"Анимация взмаха", "Скорость", "Амплитуда"};
+        float rowY = tabY + 68f;
+        for (int i = 0; i < rows.length; i++) {
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, rows[i],
+                    panelX, rowY, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+            gfx.drawRoundedRect(panelX, rowY + 19f, panelW, 5f, 3f,
+                    ShadePalette.withAlpha(0xFFFFFF, 0.09f * alpha), 0, 0f);
+            float ratio = i == 0 ? 0.72f : i == 1 ? 0.48f : 0.84f;
+            gfx.drawRoundedRect(panelX, rowY + 19f, panelW * ratio, 5f, 3f,
+                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
+            rowY += 58f;
+        }
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ПРЕДПРОСМОТР-МАКЕТ · НАСТРОЙКИ ПОКА ЛОКАЛЬНЫЕ",
+                panelX, y + h - 25f, 7f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
     }
 
     private void renderPreviewPanel(
@@ -643,6 +746,28 @@ public final class ShadeClickGui {
         listeningBind = null;
 
         Layout layout = layoutFor(screenW, screenH, openAnim.get());
+        if (handEditorOpen) {
+            float modalW = Math.min(screenW - 40f, 760f);
+            float modalH = Math.min(screenH - 40f, 500f);
+            float modalX = (screenW - modalW) * 0.5f;
+            float modalY = (screenH - modalH) * 0.5f;
+            if (button == 0 && mouseX >= modalX + modalW - 86f && mouseX <= modalX + modalW - 20f
+                    && mouseY >= modalY + 12f && mouseY <= modalY + 37f) {
+                handEditorOpen = false;
+                return true;
+            }
+            float panelX = modalX + 16f + (modalW * 0.57f - 20f) + 14f;
+            float panelW = modalX + modalW - 16f - panelX;
+            float tabW = (panelW - 8f) / 3f;
+            if (button == 0 && mouseY >= modalY + 58f && mouseY <= modalY + 82f
+                    && mouseX >= panelX && mouseX <= panelX + panelW) {
+                handEditorTab = Math.max(0, Math.min(2, (int) ((mouseX - panelX) / (tabW + 4f))));
+                return true;
+            }
+            return true;
+        }
+
+        Layout layout = layoutFor(screenW, screenH, openAnim.get());
         if (layout.previewVisible()
                 && mouseX >= layout.previewX() && mouseX <= layout.previewX() + layout.previewW()
                 && mouseY >= layout.y() && mouseY <= layout.y() + layout.h()) {
@@ -675,6 +800,16 @@ public final class ShadeClickGui {
                     return true;
                 }
             }
+            return true;
+        }
+
+        SearchBounds topSearch = searchBounds(layout);
+        float topLanguageX = layout.contentX() + layout.contentW() - 28f * layout.scale();
+        float topHandX = topLanguageX - 62f * layout.scale();
+        if (button == 0 && mouseX >= topHandX && mouseX <= topHandX + 56f * layout.scale()
+                && mouseY >= topSearch.y() && mouseY <= topSearch.y() + topSearch.h()) {
+            handEditorOpen = true;
+            searchFocused = false;
             return true;
         }
 
@@ -872,7 +1007,7 @@ public final class ShadeClickGui {
             }
             return true;
         }
-        if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (handEditorOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {\n            handEditorOpen = false;\n            return true;\n        }\n        if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             searchFocused = false;
             return true;
         }
