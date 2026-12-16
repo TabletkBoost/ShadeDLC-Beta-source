@@ -494,34 +494,39 @@ public final class ShadeClickGui {
                 || mouseY < contentY || mouseY > contentY + contentH) {
             return false;
         }
-        float cursorY = contentY - scrollOffset;
+        float contentTotalH = getGridContentHeight(contentW);
+        scrollOffset = Math.max(0f, Math.min(scrollOffset,
+                Math.max(0f, contentTotalH - contentH)));
 
-        for (Module mod : modules) {
-            if (mod.category() != selectedCategory) continue;
-            float eEase = Easing.easeOutCubic(mod.expandAnim().get());
-            float settingsH = mod.getSettingsPanelHeight() * eEase;
-            float totalCardH = HEADER_ROW_H + settingsH;
+        for (CardLayout card : buildCardLayouts(contentX, contentY, contentW, contentH)) {
+            Module mod = card.module();
+            float cardX = card.x();
+            float cardY = card.y();
+            float cardW = card.w();
+            float totalCardH = card.height();
 
             float switchW = 30f;
-            float switchX = contentX + contentW - switchW - 12f;
+            float switchX = cardX + cardW - switchW - 12f;
             if (button == 0 && mouseX >= switchX - 4f && mouseX <= switchX + switchW + 4f
-                    && mouseY >= cursorY && mouseY <= cursorY + HEADER_ROW_H) {
+                    && mouseY >= cardY && mouseY <= cardY + HEADER_ROW_H) {
                 mod.toggle();
                 return true;
             }
 
-            if (mouseX >= contentX && mouseX <= contentX + contentW
-                    && mouseY >= cursorY && mouseY <= cursorY + HEADER_ROW_H) {
+            if (mouseX >= cardX && mouseX <= cardX + cardW
+                    && mouseY >= cardY && mouseY <= cardY + HEADER_ROW_H) {
                 if (button == 0 || button == 1) {
                     mod.setExpanded(!mod.isExpanded());
                     return true;
                 }
             }
 
-            if (mod.isExpanded() && mouseY >= cursorY + HEADER_ROW_H && mouseY <= cursorY + totalCardH) {
-                float panelX = contentX + 12f;
-                float panelW = contentW - 24f;
-                float rowY = cursorY + HEADER_ROW_H + 6f;
+            if (mod.isExpanded() && mouseY >= cardY + HEADER_ROW_H
+                    && mouseY <= cardY + totalCardH
+                    && mouseX >= cardX && mouseX <= cardX + cardW) {
+                float panelX = cardX + 12f;
+                float panelW = cardW - 24f;
+                float rowY = cardY + HEADER_ROW_H + 6f;
 
                 for (Setting<?> setting : mod.settings()) {
                     if (!setting.isVisible()) continue;
@@ -577,8 +582,6 @@ public final class ShadeClickGui {
                     }
                 }
             }
-
-            cursorY += totalCardH + 8f;
         }
         return false;
     }
