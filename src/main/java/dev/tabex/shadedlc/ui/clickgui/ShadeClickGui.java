@@ -552,8 +552,43 @@ public final class ShadeClickGui {
         }
     }
 
-    public void mouseScrolled(double verticalAmount) {
-        scrollOffset = Math.max(0f, scrollOffset - (float) (verticalAmount * 22.0));
+    public void mouseScrolled(
+            double mouseX,
+            double mouseY,
+            double verticalAmount,
+            int screenW,
+            int screenH
+    ) {
+        if (!open || verticalAmount == 0.0) return;
+
+        float x = (screenW - BASE_WINDOW_W) * 0.5f;
+        float y = (screenH - BASE_WINDOW_H) * 0.5f;
+        float contentX = x + SIDEBAR_W + 10f;
+        float contentY = y + 10f;
+        float contentW = BASE_WINDOW_W - SIDEBAR_W - 20f;
+        float contentH = BASE_WINDOW_H - 20f;
+
+        // Only the module viewport consumes wheel input; sidebar and empty
+        // space remain available to the game screen.
+        if (mouseX < contentX || mouseX > contentX + contentW
+                || mouseY < contentY || mouseY > contentY + contentH) {
+            return;
+        }
+
+        float contentTotalH = 0f;
+        for (Module mod : modules) {
+            if (mod.category() != selectedCategory) continue;
+            float expanded = Easing.easeOutCubic(mod.expandAnim().get());
+            contentTotalH += HEADER_ROW_H
+                    + mod.getSettingsPanelHeight() * expanded
+                    + 8f;
+        }
+
+        float maxScroll = Math.max(0f, contentTotalH - contentH);
+        scrollOffset = Math.max(0f, Math.min(
+                maxScroll,
+                scrollOffset - (float) (verticalAmount * 22.0)
+        ));
     }
 
     public boolean keyPressed(int keyCode) {
