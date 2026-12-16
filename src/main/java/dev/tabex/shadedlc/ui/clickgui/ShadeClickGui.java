@@ -1037,6 +1037,8 @@ public final class ShadeClickGui {
             int screenH
     ) {
         if (!open || verticalAmount == 0.0) return false;
+        // The modal owns pointer input while open; never scroll the module grid behind it.
+        if (handEditorOpen) return true;
 
         Layout layout = layoutFor(screenW, screenH, openAnim.get());
         float contentX = layout.contentX();
