@@ -34,6 +34,7 @@ public final class ShadeClickGui {
     private boolean handEditorOpen = false;
     private int handEditorTab = 0;
     private int handMaterialColor = 0xFF9B7BFF;
+    private boolean handGridVisible = true;
     private static final int[] HAND_COLOR_PRESETS = {
             0xFF9B7BFF, 0xFFB7A1FF, 0xFF7C8CFF,
             0xFF6FB7D8, 0xFFD58BB7, 0xFFB58B70
@@ -430,16 +431,31 @@ public final class ShadeClickGui {
         gfx.drawRoundedRect(viewerX, bodyY, viewerW, bodyH, 12f,
                 ShadePalette.withAlpha(0x11131B, 0.96f),
                 ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
-        for (int i = 0; i < 7; i++) {
-            float gx = viewerX + 18f + i * (viewerW - 36f) / 6f;
-            gfx.drawRoundedRect(gx, bodyY + 18f, 1f, bodyH - 36f, 0f,
-                    ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
+        if (handGridVisible) {
+            for (int i = 0; i < 7; i++) {
+                float gx = viewerX + 18f + i * (viewerW - 36f) / 6f;
+                gfx.drawRoundedRect(gx, bodyY + 18f, 1f, bodyH - 36f, 0f,
+                        ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
+            }
+            for (int i = 0; i < 6; i++) {
+                float gy = bodyY + 20f + i * (bodyH - 40f) / 5f;
+                gfx.drawRoundedRect(viewerX + 18f, gy, viewerW - 36f, 1f, 0f,
+                        ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
+            }
         }
-        for (int i = 0; i < 6; i++) {
-            float gy = bodyY + 20f + i * (bodyH - 40f) / 5f;
-            gfx.drawRoundedRect(viewerX + 18f, gy, viewerW - 36f, 1f, 0f,
-                    ShadePalette.withAlpha(0xAAB0C8, 0.08f * alpha), 0, 0f);
-        }
+        float viewerControlY = bodyY + 10f;
+        gfx.drawRoundedRect(viewerX + 10f, viewerControlY, 54f, 20f, 6f,
+                ShadePalette.scaleAlpha(handGridVisible ? ShadePalette.ACCENT_START : ShadePalette.CARD_BG, alpha * (handGridVisible ? 0.28f : 1f)),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "СЕТКА",
+                viewerX + 20f, viewerControlY + 6f, 8f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+        gfx.drawRoundedRect(viewerX + 70f, viewerControlY, 86f, 20f, 6f,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "СБРОС ВИДА",
+                viewerX + 78f, viewerControlY + 6f, 8f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
         float handY = bodyY + bodyH * 0.48f;
         int handColor = ShadePalette.lerpColor(0xFFB8A4A0, handMaterialColor, handEditorTab == 1 ? 0.35f : 0.12f);
         gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f, 30f, 76f, 12f,
@@ -782,6 +798,18 @@ public final class ShadeClickGui {
                     && mouseY >= modalY + 12f && mouseY <= modalY + 37f) {
                 handEditorOpen = false;
                 return true;
+            }
+            float viewerX = modalX + 16f;
+            float viewerControlY = modalY + 64f;
+            if (button == 0 && mouseY >= viewerControlY && mouseY <= viewerControlY + 20f) {
+                if (mouseX >= viewerX + 10f && mouseX <= viewerX + 64f) {
+                    handGridVisible = !handGridVisible;
+                    return true;
+                }
+                if (mouseX >= viewerX + 70f && mouseX <= viewerX + 156f) {
+                    handGridVisible = true;
+                    return true;
+                }
             }
             float panelX = modalX + 16f + (modalW * 0.57f - 20f) + 14f;
             float panelW = modalX + modalW - 16f - panelX;
