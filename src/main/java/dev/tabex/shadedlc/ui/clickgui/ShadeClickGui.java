@@ -1,0 +1,576 @@
+package dev.tabex.shadedlc.ui.clickgui;
+
+import dev.tabex.shadedlc.module.Category;
+import dev.tabex.shadedlc.module.Module;
+import dev.tabex.shadedlc.module.setting.Setting;
+import dev.tabex.shadedlc.render.anim.AnimatedValue;
+import dev.tabex.shadedlc.render.anim.Easing;
+import dev.tabex.shadedlc.render.brand.ShadeBrandRenderer;
+import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
+import dev.tabex.shadedlc.render.font.ShadeFontRenderer.FontFamily;
+import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
+import dev.tabex.shadedlc.theme.ShadePalette;
+import java.util.List;
+import java.util.Locale;
+import org.lwjgl.glfw.GLFW;
+
+public final class ShadeClickGui {
+
+    private static final float BASE_WINDOW_W = 560f;
+    private static final float BASE_WINDOW_H = 360f;
+    private static final float SIDEBAR_W = 142f;
+    private static final float HEADER_ROW_H = 44f;
+
+    private final List<Module> modules;
+    private Category selectedCategory = Category.VISUALS;
+    private boolean open = false;
+    private float scrollOffset = 0f;
+
+    private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
+
+    // Active drag & bind states
+    private Setting.SliderSetting draggingSlider = null;
+    private float dragTrackX = 0f;
+    private float dragTrackW = 1f;
+    private Setting.BindSetting listeningBind = null;
+
+    // Color presets for ColorSetting
+    private static final int[] COLOR_PRESETS = {
+            0xFF6366F1, // Indigo
+            0xFF8B5CF6, // Violet
+            0xFFA5B4FC, // Soft Lavender
+            0xFF38BDF8, // Sky
+            0xFFF472B6, // Rose
+            0xFF34D399  // Emerald
+    };
+
+    public ShadeClickGui(List<Module> modules) {
+        this.modules = modules;
+    }
+
+    public void setOpen(boolean open) {
+        this.open = open;
+        this.openAnim.setTarget(open ? 1f : 0f);
+        if (!open) {
+            draggingSlider = null;
+            listeningBind = null;
+        }
+    }
+
+    public boolean isOpen() {
+        return open || openAnim.get() > 0.005f;
+    }
+
+    public void render(GlassRenderEngine gfx, ShadeFontRenderer fonts, int screenW, int screenH, double mouseX, double mouseY, float dt) {
+        float progress = openAnim.update(dt);
+        if (progress <= 0.005f) return;
+
+        float scale = 0.96f + 0.04f * progress;
+        float w = BASE_WINDOW_W * scale;
+        float h = BASE_WINDOW_H * scale;
+        float x = (screenW - w) * 0.5f;
+        float y = (screenH - h) * 0.5f;
+
+        // Backdrop glass window
+        gfx.drawGlassPanel(
+                x, y, w, h, 12f, 16f * progress,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_DEFAULT, progress)
+        );
+
+        // Left category sidebar
+        float sbW = SIDEBAR_W * scale;
+        gfx.drawRoundedRect(
+                x + 8f, y + 8f, sbW - 8f, h - 16f, 9f,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress),
+                1.0f
+        );
+
+        float logoX = x + 18f;
+        float logoY = y + 18f;
+        ShadeBrandRenderer.drawIcon(gfx, logoX, logoY, 20f, 1.0f, progress);
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_SEMIBOLD, "Shade",
+                logoX + 26f, logoY + 2.5f, 14f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress)
+        );
+        float shadeW = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_SEMIBOLD, "Shade", 14f);
+        ShadeBrandRenderer.drawDlcBadge(gfx, fonts, logoX + 31f + shadeW, logoY + 2f, 16f, 9.5f, 1.0f, progress);
+
+        float catY = y + 56f;
+        for (Category cat : Category.values()) {
+            boolean active = cat == selectedCategory;
+            if (active) {
+                gfx.drawGradientRect(
+                        x + 14f, catY, sbW - 20f, 26f, 6f,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, 0.24f * progress),
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, 0.14f * progress)
+                );
+                gfx.drawRoundedRect(
+                        x + 14f, catY + 5f, 2f, 16f, 1f,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, progress), 0, 0f
+                );
+            }
+            fonts.drawString(
+                    FontFamily.PLUS_JAKARTA_MEDIUM,
+                    cat.title(),
+                    x + 24f,
+                    catY + 6.5f,
+                    12f,
+                    ShadePalette.scaleAlpha(active ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, progress)
+            );
+            catY += 32f;
+        }
+
+        // Right module list viewport
+        float contentX = x + sbW + 10f;
+        float contentY = y + 10f;
+        float contentW = w - sbW - 20f;
+        float contentH = h - 20f;
+
+        gfx.pushScissor(contentX, contentY, contentW, contentH);
+
+        float cursorY = contentY - scrollOffset;
+        for (Module mod : modules) {
+            if (mod.category() != selectedCategory) continue;
+
+            float tAnim = mod.toggleAnim().update(dt);
+            float eRaw = mod.expandAnim().update(dt);
+            float eEase = Easing.easeOutCubic(eRaw);
+
+            float settingsH = mod.getSettingsPanelHeight() * eEase;
+            float totalCardH = HEADER_ROW_H + settingsH;
+
+            int cardStroke = ShadePalette.lerpColor(
+                    ShadePalette.STROKE_SUBTLE,
+                    ShadePalette.withAlpha(0x6366F1, 0.45f),
+                    tAnim
+            );
+
+            // Outer card container
+            gfx.drawRoundedRect(
+                    contentX, cursorY, contentW, totalCardH, 8f,
+                    ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                    ShadePalette.scaleAlpha(cardStroke, progress),
+                    1.0f
+            );
+
+            // Header title & subtitle
+            fonts.drawString(
+                    FontFamily.PLUS_JAKARTA_SEMIBOLD, mod.name(),
+                    contentX + 12f, cursorY + 8f, 12.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress)
+            );
+            fonts.drawString(
+                    FontFamily.PLUS_JAKARTA_MEDIUM, mod.subtitle(),
+                    contentX + 12f, cursorY + 24f, 10.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress)
+            );
+
+            // Keybind chip
+            String keyLabel = formatKey(mod.keyCode());
+            float keyW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel, 10f) + 10f;
+            float switchW = 30f;
+            float switchH = 16f;
+            float switchX = contentX + contentW - switchW - 12f;
+            float switchY = cursorY + (HEADER_ROW_H - switchH) * 0.5f;
+
+            gfx.drawRoundedRect(
+                    switchX - keyW - 8f, switchY, keyW, switchH, 4f,
+                    ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress),
+                    1.0f
+            );
+            fonts.drawString(
+                    FontFamily.JETBRAINS_MONO_MEDIUM, keyLabel,
+                    switchX - keyW - 3f, switchY + 2.5f, 10f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress)
+            );
+
+            // Toggle pill
+            int trackColor = ShadePalette.lerpColor(
+                    ShadePalette.withAlpha(0xFFFFFF, 0.10f),
+                    ShadePalette.ACCENT_START,
+                    tAnim
+            );
+            gfx.drawRoundedRect(
+                    switchX, switchY, switchW, switchH, switchH * 0.5f,
+                    ShadePalette.scaleAlpha(trackColor, progress), 0, 0f
+            );
+            float knobX = switchX + 3f + (switchW - 16f) * tAnim;
+            gfx.drawCircle(
+                    knobX + 5f, switchY + switchH * 0.5f, 5f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress), 0, 0f
+            );
+
+            // Expanded settings section clipped smoothly
+            if (eEase > 0.01f && !mod.settings().isEmpty()) {
+                float panelX = contentX + 8f;
+                float panelY = cursorY + HEADER_ROW_H;
+                float panelW = contentW - 16f;
+
+                gfx.pushScissor(panelX, panelY, panelW, Math.max(1f, settingsH - 4f));
+
+                // Subtle separator line
+                gfx.drawRoundedRect(
+                        panelX + 4f, panelY, panelW - 8f, 1f, 0f,
+                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress * eEase), 0, 0f
+                );
+
+                float rowY = panelY + 6f;
+                float rowAlpha = progress * eEase;
+
+                for (Setting<?> setting : mod.settings()) {
+                    if (!setting.isVisible()) continue;
+
+                    if (setting instanceof Setting.BooleanSetting boolSet) {
+                        rowY = renderBooleanRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, boolSet, rowAlpha);
+                    } else if (setting instanceof Setting.SliderSetting sliderSet) {
+                        rowY = renderSliderRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, sliderSet, rowAlpha);
+                    } else if (setting instanceof Setting.ModeSetting modeSet) {
+                        rowY = renderModeRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, modeSet, rowAlpha);
+                    } else if (setting instanceof Setting.BindSetting bindSet) {
+                        rowY = renderBindRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, bindSet, rowAlpha);
+                    } else if (setting instanceof Setting.ColorSetting colorSet) {
+                        rowY = renderColorRow(gfx, panelX + 4f, rowY, panelW - 8f, colorSet, rowAlpha);
+                    }
+                }
+
+                gfx.popScissor();
+            }
+
+            cursorY += totalCardH + 8f;
+        }
+
+        gfx.popScissor();
+    }
+
+    private float renderBooleanRow(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, Setting.BooleanSetting set, float alpha
+    ) {
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
+                x, y + 4f, 11f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha)
+        );
+        float boxW = 24f;
+        float boxH = 13f;
+        float bx = x + w - boxW;
+        float by = y + 3.5f;
+        boolean val = set.get();
+
+        if (val) {
+            gfx.drawGradientRect(bx, by, boxW, boxH, boxH * 0.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha),
+                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha));
+        } else {
+            gfx.drawRoundedRect(bx, by, boxW, boxH, boxH * 0.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
+        }
+        float dotX = val ? (bx + boxW - 10.5f) : (bx + 2.5f);
+        gfx.drawCircle(dotX + 4f, by + boxH * 0.5f, 4f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
+        return y + 24f;
+    }
+
+    private float renderSliderRow(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, Setting.SliderSetting set, float alpha
+    ) {
+        String valText = formatNumber(set.get());
+        float valW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, valText, 10.5f);
+
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
+                x, y + 3f, 11f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha)
+        );
+        fonts.drawString(
+                FontFamily.JETBRAINS_MONO_MEDIUM, valText,
+                x + w - valW, y + 3.5f, 10.5f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha)
+        );
+
+        float trackX = x;
+        float trackY = y + 17f;
+        float trackW = w;
+        float trackH = 4f;
+
+        gfx.drawRoundedRect(trackX, trackY, trackW, trackH, 2f,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
+
+        double span = Math.max(1e-6, set.max() - set.min());
+        float ratio = (float) ((set.get() - set.min()) / span);
+        ratio = Easing.clamp01(ratio);
+        float fillW = Math.max(4f, trackW * ratio);
+
+        gfx.drawGradientRect(trackX, trackY, fillW, trackH, 2f,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha));
+
+        float thumbX = trackX + trackW * ratio;
+        float thumbY = trackY + trackH * 0.5f;
+        gfx.drawGlow(thumbX, thumbY, 8f, ShadePalette.scaleAlpha(ShadePalette.ACCENT_GLOW, alpha * 0.7f), 0.7f);
+        gfx.drawCircle(thumbX, thumbY, 4.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
+
+        return y + 24f;
+    }
+
+    private float renderModeRow(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, Setting.ModeSetting set, float alpha
+    ) {
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
+                x, y + 2f, 11f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha)
+        );
+
+        float pillY = y + 17f;
+        float pillH = 18f;
+        float pillX = x;
+        float gap = 5f;
+
+        for (String mode : set.modes()) {
+            boolean selected = mode.equals(set.get());
+            float mw = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, mode, 10.5f) + 14f;
+            if (selected) {
+                gfx.drawGradientRect(pillX, pillY, mw, pillH, 5f,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.85f),
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.85f));
+            } else {
+                gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f,
+                        ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
+            }
+            fonts.drawString(
+                    FontFamily.PLUS_JAKARTA_MEDIUM, mode,
+                    pillX + 7f, pillY + 3.5f, 10.5f,
+                    ShadePalette.scaleAlpha(selected ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, alpha)
+            );
+            pillX += mw + gap;
+        }
+        return y + 42f;
+    }
+
+    private float renderBindRow(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, Setting.BindSetting set, float alpha
+    ) {
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
+                x, y + 4f, 11f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha)
+        );
+        boolean listening = (listeningBind == set);
+        String label = listening ? "PRESS KEY..." : formatKey(set.get());
+        float chipW = Math.max(54f, fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, label, 10f) + 14f);
+        float chipH = 16f;
+        float cx = x + w - chipW;
+        float cy = y + 2.5f;
+
+        gfx.drawRoundedRect(cx, cy, chipW, chipH, 4f,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                ShadePalette.scaleAlpha(listening ? ShadePalette.ACCENT_START : ShadePalette.STROKE_SUBTLE, alpha),
+                1.0f);
+        fonts.drawString(
+                FontFamily.JETBRAINS_MONO_MEDIUM, label,
+                cx + 7f, cy + 3f, 10f,
+                ShadePalette.scaleAlpha(listening ? ShadePalette.PARTICLE_TINT : ShadePalette.TEXT_SECONDARY, alpha)
+        );
+        return y + 24f;
+    }
+
+    private float renderColorRow(
+            GlassRenderEngine gfx, float x, float y, float w, Setting.ColorSetting set, float alpha
+    ) {
+        float size = 14f;
+        float gap = 6f;
+        float startX = x + w - (COLOR_PRESETS.length * (size + gap) - gap);
+        float cy = y + 4f;
+
+        for (int preset : COLOR_PRESETS) {
+            boolean active = (set.get() & 0x00FFFFFF) == (preset & 0x00FFFFFF);
+            gfx.drawCircle(
+                    startX + size * 0.5f, cy + size * 0.5f, size * 0.5f,
+                    ShadePalette.scaleAlpha(preset, alpha),
+                    active ? ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha) : 0,
+                    active ? 1.5f : 0f
+            );
+            startX += size + gap;
+        }
+        return y + 28f;
+    }
+
+    public boolean mouseClicked(
+            double mouseX,
+            double mouseY,
+            int button,
+            int screenW,
+            int screenH,
+            ShadeFontRenderer fonts
+    ) {
+        if (!open) return false;
+        listeningBind = null;
+
+        float x = (screenW - BASE_WINDOW_W) * 0.5f;
+        float y = (screenH - BASE_WINDOW_H) * 0.5f;
+
+        float catY = y + 56f;
+        for (Category cat : Category.values()) {
+            if (mouseX >= x + 14f && mouseX <= x + SIDEBAR_W - 6f && mouseY >= catY && mouseY <= catY + 26f) {
+                selectedCategory = cat;
+                scrollOffset = 0f;
+                return true;
+            }
+            catY += 32f;
+        }
+
+        float contentX = x + SIDEBAR_W + 10f;
+        float contentY = y + 10f;
+        float contentW = BASE_WINDOW_W - SIDEBAR_W - 20f;
+        float cursorY = contentY - scrollOffset;
+
+        for (Module mod : modules) {
+            if (mod.category() != selectedCategory) continue;
+            float eEase = Easing.easeOutCubic(mod.expandAnim().get());
+            float settingsH = mod.getSettingsPanelHeight() * eEase;
+            float totalCardH = HEADER_ROW_H + settingsH;
+
+            float switchW = 30f;
+            float switchX = contentX + contentW - switchW - 12f;
+            if (button == 0 && mouseX >= switchX - 4f && mouseX <= switchX + switchW + 4f
+                    && mouseY >= cursorY && mouseY <= cursorY + HEADER_ROW_H) {
+                mod.toggle();
+                return true;
+            }
+
+            if (mouseX >= contentX && mouseX <= contentX + contentW
+                    && mouseY >= cursorY && mouseY <= cursorY + HEADER_ROW_H) {
+                if (button == 0 || button == 1) {
+                    mod.setExpanded(!mod.isExpanded());
+                    return true;
+                }
+            }
+
+            if (mod.isExpanded() && mouseY >= cursorY + HEADER_ROW_H && mouseY <= cursorY + totalCardH) {
+                float panelX = contentX + 12f;
+                float panelW = contentW - 24f;
+                float rowY = cursorY + HEADER_ROW_H + 6f;
+
+                for (Setting<?> setting : mod.settings()) {
+                    if (!setting.isVisible()) continue;
+
+                    if (setting instanceof Setting.BooleanSetting boolSet) {
+                        if (button == 0 && mouseY >= rowY && mouseY < rowY + 24f) {
+                            boolSet.toggle();
+                            return true;
+                        }
+                        rowY += 24f;
+                    } else if (setting instanceof Setting.SliderSetting sliderSet) {
+                        if (button == 0 && mouseY >= rowY + 12f && mouseY <= rowY + 23f
+                                && mouseX >= panelX && mouseX <= panelX + panelW) {
+                            draggingSlider = sliderSet;
+                            dragTrackX = panelX;
+                            dragTrackW = panelW;
+                            applySliderMouse(mouseX);
+                            return true;
+                        }
+                        rowY += 24f;
+                    } else if (setting instanceof Setting.ModeSetting modeSet) {
+                        float pillY = rowY + 17f;
+                        float pillX = panelX;
+                        for (String mode : modeSet.modes()) {
+                            float mw = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, mode, 10.5f) + 14f;
+                            if (button == 0 && mouseX >= pillX && mouseX <= pillX + mw
+                                    && mouseY >= pillY && mouseY <= pillY + 18f) {
+                                modeSet.set(mode);
+                                return true;
+                            }
+                            pillX += mw + 5f;
+                        }
+                        rowY += 42f;
+                    } else if (setting instanceof Setting.BindSetting bindSet) {
+                        if (button == 0 && mouseY >= rowY && mouseY < rowY + 24f) {
+                            listeningBind = bindSet;
+                            return true;
+                        }
+                        rowY += 24f;
+                    } else if (setting instanceof Setting.ColorSetting colorSet) {
+                        float size = 14f, gap = 6f;
+                        float startX = panelX + panelW - (COLOR_PRESETS.length * (size + gap) - gap);
+                        float cy = rowY + 4f;
+                        for (int preset : COLOR_PRESETS) {
+                            if (button == 0 && mouseX >= startX && mouseX <= startX + size
+                                    && mouseY >= cy && mouseY <= cy + size) {
+                                colorSet.set(preset);
+                                return true;
+                            }
+                            startX += size + gap;
+                        }
+                        rowY += 28f;
+                    }
+                }
+            }
+
+            cursorY += totalCardH + 8f;
+        }
+        return false;
+    }
+
+    public void mouseDragged(double mouseX, double mouseY, int button) {
+        if (button == 0 && draggingSlider != null) {
+            applySliderMouse(mouseX);
+        }
+    }
+
+    public void mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            draggingSlider = null;
+        }
+    }
+
+    public void mouseScrolled(double verticalAmount) {
+        scrollOffset = Math.max(0f, scrollOffset - (float) (verticalAmount * 22.0));
+    }
+
+    public boolean keyPressed(int keyCode) {
+        if (!open) return false;
+        if (listeningBind != null) {
+            listeningBind.set(keyCode == GLFW.GLFW_KEY_ESCAPE ? GLFW.GLFW_KEY_UNKNOWN : keyCode);
+            listeningBind = null;
+            return true;
+        }
+        return false;
+    }
+
+    private void applySliderMouse(double mouseX) {
+        if (draggingSlider == null) return;
+        float ratio = Easing.clamp01(((float) mouseX - dragTrackX) / Math.max(1f, dragTrackW));
+        double nextVal = draggingSlider.min() + ratio * (draggingSlider.max() - draggingSlider.min());
+        draggingSlider.set(nextVal);
+    }
+
+    private static String formatKey(int keyCode) {
+        if (keyCode <= GLFW.GLFW_KEY_UNKNOWN) return "NONE";
+        try {
+            String name = GLFW.glfwGetKeyName(keyCode, 0);
+            if (name != null && !name.isBlank()) {
+                return name.toUpperCase(Locale.ROOT);
+            }
+        } catch (Throwable ignored) {
+        }
+        return "KEY_" + keyCode;
+    }
+
+    private static String formatNumber(double v) {
+        if (Math.abs(v - Math.rint(v)) < 1e-4) {
+            return Long.toString(Math.round(v));
+        }
+        return String.format(Locale.ROOT, "%.2f", v);
+    }
+}

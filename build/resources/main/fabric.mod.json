@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "shadedlc",
+  "version": "1.0.0+26.3",
+  "name": "ShadeDLC",
+  "description": "Custom SDF glassmorphism, Dual Kawase blur, and 3D shader visuals for Minecraft 26.3.",
+  "authors": [
+    "ShadeDLC Team"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.tabex.shadedlc.ShadeDlcClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
