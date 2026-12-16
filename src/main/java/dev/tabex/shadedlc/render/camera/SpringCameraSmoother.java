@@ -24,6 +24,9 @@ public final class SpringCameraSmoother {
     private double yawVelocity;
     private double pitchVelocity;
 
+    private double stepValue;
+    private double stepVelocity;
+
     private boolean positionInitialized;
     private boolean rotationInitialized;
 
@@ -70,16 +73,15 @@ public final class SpringCameraSmoother {
         double omega = validFrequency(angularFrequency);
         if (dt == 0.0) return;
 
-        double[] nextX = step(x, velocityX, targetX, dt, omega);
-        double[] nextY = step(y, velocityY, targetY, dt, omega);
-        double[] nextZ = step(z, velocityZ, targetZ, dt, omega);
-
-        x = nextX[0];
-        velocityX = nextX[1];
-        y = nextY[0];
-        velocityY = nextY[1];
-        z = nextZ[0];
-        velocityZ = nextZ[1];
+        step(x, velocityX, targetX, dt, omega);
+        x = stepValue;
+        velocityX = stepVelocity;
+        step(y, velocityY, targetY, dt, omega);
+        y = stepValue;
+        velocityY = stepVelocity;
+        step(z, velocityZ, targetZ, dt, omega);
+        z = stepValue;
+        velocityZ = stepVelocity;
     }
 
     /**
@@ -102,13 +104,12 @@ public final class SpringCameraSmoother {
         if (dt == 0.0) return;
 
         double shortestYawTarget = yaw + wrapDegrees(targetYawDegrees - yaw);
-        double[] nextYaw = step(yaw, yawVelocity, shortestYawTarget, dt, omega);
-        double[] nextPitch = step(pitch, pitchVelocity, targetPitchDegrees, dt, omega);
-
-        yaw = nextYaw[0];
-        yawVelocity = nextYaw[1];
-        pitch = nextPitch[0];
-        pitchVelocity = nextPitch[1];
+        step(yaw, yawVelocity, shortestYawTarget, dt, omega);
+        yaw = stepValue;
+        yawVelocity = stepVelocity;
+        step(pitch, pitchVelocity, targetPitchDegrees, dt, omega);
+        pitch = stepValue;
+        pitchVelocity = stepVelocity;
     }
 
     public double x() { return x; }
@@ -124,7 +125,7 @@ public final class SpringCameraSmoother {
         yawVelocity = pitchVelocity = 0.0;
     }
 
-    private static double[] step(
+    private void step(
             double current, double velocity, double target,
             double dt, double omega
     ) {
@@ -133,9 +134,8 @@ public final class SpringCameraSmoother {
         double coupling = velocity + omega * displacement;
         double decay = Math.exp(-omega * dt);
 
-        double nextDisplacement = (displacement + coupling * dt) * decay;
-        double nextVelocity = (velocity - omega * coupling * dt) * decay;
-        return new double[]{target + nextDisplacement, nextVelocity};
+        stepValue = target + (displacement + coupling * dt) * decay;
+        stepVelocity = (velocity - omega * coupling * dt) * decay;
     }
 
     private static double validDelta(double deltaTimeSeconds) {
