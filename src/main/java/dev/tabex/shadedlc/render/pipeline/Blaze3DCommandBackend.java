@@ -17,7 +17,9 @@ public final class Blaze3DCommandBackend
             int colorPrimary,
             int colorSecondary,
             int strokeColor,
-            float extraParam
+            float extraParam,
+            String text,
+            float textSize
     ) {}
 
     private final List<Command> commands = new ArrayList<>(512);
@@ -51,6 +53,17 @@ public final class Blaze3DCommandBackend
                 radius, strokeWidth,
                 colorPrimary, colorSecondary,
                 strokeColor, extraParam
+        ));
+    }
+
+    @Override
+    public void executeTextCommand(String text, float x, float y, float sizePx, int argb) {
+        if (graphics == null || text == null || text.isEmpty() || sizePx <= 0f) return;
+        commands.add(new Command(
+                GlassRenderEngine.PassType.TEXT,
+                x, y, 0f, 0f, 0f, 0f,
+                argb, argb, 0, 0f,
+                text, sizePx
         ));
     }
 
@@ -101,6 +114,8 @@ public final class Blaze3DCommandBackend
                 scissorDepth++;
             }
 
+            case TEXT -> drawText(command);
+
             case SCISSOR_POP -> {
                 if (scissorDepth > 0) {
                     graphics.disableScissor();
@@ -111,6 +126,22 @@ public final class Blaze3DCommandBackend
             // Будут реализованы отдельными shader passes.
             case BLUR_REGION, BLOOM_GLOW -> {
             }
+        }
+    }
+
+    private void drawText(Command command) {
+        float scale = command.textSize() / 9.0f;
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().translate(command.x(), command.y());
+            graphics.pose().scale(scale, scale);
+            graphics.text(
+                    net.minecraft.client.Minecraft.getInstance().font,
+                    command.text(),
+                    0, 0, command.colorPrimary(), false
+            );
+        } finally {
+            graphics.pose().popMatrix();
         }
     }
 
@@ -142,7 +173,8 @@ public final class Blaze3DCommandBackend
                 command.colorPrimary(),
                 command.colorSecondary(),
                 command.strokeColor(),
-                command.extraParam()
+                command.extraParam(),
+                command.text(), command.textSize()
         );
         drawRect(circle);
     }
