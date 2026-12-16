@@ -52,7 +52,8 @@ public final class Blaze3DCommandBackend
                 pass, x, y, w, h,
                 radius, strokeWidth,
                 colorPrimary, colorSecondary,
-                strokeColor, extraParam
+                strokeColor, extraParam,
+                null, 0f
         ));
     }
 
