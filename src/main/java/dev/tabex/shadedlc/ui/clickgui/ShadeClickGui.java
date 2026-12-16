@@ -67,9 +67,9 @@ public final class ShadeClickGui {
 
     private SearchBounds searchBounds(Layout layout) {
         float headingY = layout.y() + 16f * layout.scale();
-        float searchW = Math.min(164f * layout.scale(), layout.contentW() * 0.42f);
+        float searchW = Math.min(148f * layout.scale(), layout.contentW() * 0.40f);
         return new SearchBounds(
-                layout.contentX() + layout.contentW() - searchW,
+                layout.contentX() + layout.contentW() - searchW - 34f * layout.scale(),
                 headingY - 3f * layout.scale(),
                 searchW,
                 24f * layout.scale()
@@ -228,6 +228,18 @@ public final class ShadeClickGui {
             );
             catY += 32f;
         }
+        float statusY = y + h - 54f;
+        gfx.drawRoundedRect(x + 14f, statusY, sbW - 20f, 38f, 8f,
+                ShadePalette.scaleAlpha(ShadePalette.ICON_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1f);
+        gfx.drawCircle(x + 25f, statusY + 13f, 3f,
+                ShadePalette.scaleAlpha(ShadePalette.PARTICLE_TINT, progress), 0, 0f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "SHADE DLC",
+                x + 34f, statusY + 7f, 8.5f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "CLIENT ACTIVE",
+                x + 34f, statusY + 20f, 7f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
         // Content heading and compact search field.
         float headingX = layout.contentX();
@@ -246,6 +258,13 @@ public final class ShadeClickGui {
                 search.x() + 9f * scale, search.y() + 7f * scale, 10.5f * scale,
                 ShadePalette.scaleAlpha(searchQuery.isEmpty()
                         ? ShadePalette.TEXT_SECONDARY : ShadePalette.TEXT_PRIMARY, progress));
+        float languageX = layout.contentX() + layout.contentW() - 28f * scale;
+        gfx.drawRoundedRect(languageX, search.y(), 28f * scale, 24f * scale, 7f * scale,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1f);
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "RU",
+                languageX + 7f * scale, search.y() + 7f * scale, 9f * scale,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
 
         // Right module list viewport
         float contentX = layout.contentX();
@@ -431,10 +450,9 @@ public final class ShadeClickGui {
         float controlGap = 5f * s;
         float controlW = (w - 28f * s - controlGap * 2f) / 3f;
         drawPreviewControl(gfx, fonts, x + 12f * s, controlsY, controlW, 24f * s,
-                previewAuto ? "Авто: да" : "Авто: нет", previewAuto, alpha, s);
+                "Авто", previewAuto, alpha, s);
         drawPreviewControl(gfx, fonts, x + 12f * s + controlW + controlGap, controlsY,
-                controlW, 24f * s, previewRepeat ? "Повтор: да" : "Повтор: нет",
-                previewRepeat, alpha, s);
+                controlW, 24f * s, "Цикл", previewRepeat, alpha, s);
         drawPreviewControl(gfx, fonts, x + 12f * s + (controlW + controlGap) * 2f,
                 controlsY, controlW, 24f * s, "Сброс", false, alpha, s);
     }
@@ -668,6 +686,7 @@ public final class ShadeClickGui {
         for (Category cat : Category.values()) {
             if (mouseX >= x + 14f && mouseX <= x + sbW - 6f && mouseY >= catY && mouseY <= catY + 26f) {
                 selectedCategory = cat;
+                searchFocused = false;
                 scrollOffset = 0f;
                 return true;
             }
