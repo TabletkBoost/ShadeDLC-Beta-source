@@ -28,6 +28,23 @@ public final class ShadeClickGui {
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
+    private record Layout(float x, float y, float w, float h, float scale,
+                          float sidebarW, float contentX, float contentY,
+                          float contentW, float contentH) {}
+
+    private Layout layoutFor(int screenW, int screenH, float progress) {
+        Layout layout = layoutFor(screenW, screenH, progress);
+        float scale = layout.scale();
+        float w = layout.w();
+        float h = layout.h();
+        float x = layout.x();
+        float y = layout.y();
+        float sidebarW = SIDEBAR_W * scale;
+        return new Layout(x, y, w, h, scale, sidebarW,
+                x + sidebarW + 10f, y + 10f,
+                w - sidebarW - 20f, h - 20f);
+    }
+
     // Active drag & bind states
     private Setting.SliderSetting draggingSlider = null;
     private float dragTrackX = 0f;
@@ -79,7 +96,7 @@ public final class ShadeClickGui {
         );
 
         // Left category sidebar
-        float sbW = SIDEBAR_W * scale;
+        float sbW = layout.sidebarW();
         gfx.drawRoundedRect(
                 x + 8f, y + 8f, sbW - 8f, h - 16f, 9f,
                 ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
@@ -124,10 +141,10 @@ public final class ShadeClickGui {
         }
 
         // Right module list viewport
-        float contentX = x + sbW + 10f;
-        float contentY = y + 10f;
-        float contentW = w - sbW - 20f;
-        float contentH = h - 20f;
+        float contentX = layout.contentX();
+        float contentY = layout.contentY();
+        float contentW = layout.contentW();
+        float contentH = layout.contentH();
 
         float contentTotalH = 0f;
         for (Module mod : modules) {
@@ -430,12 +447,14 @@ public final class ShadeClickGui {
         if (!open) return false;
         listeningBind = null;
 
-        float x = (screenW - BASE_WINDOW_W) * 0.5f;
-        float y = (screenH - BASE_WINDOW_H) * 0.5f;
+        Layout layout = layoutFor(screenW, screenH, openAnim.get());
+        float x = layout.x();
+        float y = layout.y();
+        float sbW = layout.sidebarW();
 
         float catY = y + 56f;
         for (Category cat : Category.values()) {
-            if (mouseX >= x + 14f && mouseX <= x + SIDEBAR_W - 6f && mouseY >= catY && mouseY <= catY + 26f) {
+            if (mouseX >= x + 14f && mouseX <= x + sbW - 6f && mouseY >= catY && mouseY <= catY + 26f) {
                 selectedCategory = cat;
                 scrollOffset = 0f;
                 return true;
@@ -443,10 +462,10 @@ public final class ShadeClickGui {
             catY += 32f;
         }
 
-        float contentX = x + SIDEBAR_W + 10f;
-        float contentY = y + 10f;
-        float contentW = BASE_WINDOW_W - SIDEBAR_W - 20f;
-        float contentH = BASE_WINDOW_H - 20f;
+        float contentX = layout.contentX();
+        float contentY = layout.contentY();
+        float contentW = layout.contentW();
+        float contentH = layout.contentH();
         if (mouseX < contentX || mouseX > contentX + contentW
                 || mouseY < contentY || mouseY > contentY + contentH) {
             return false;
@@ -561,12 +580,11 @@ public final class ShadeClickGui {
     ) {
         if (!open || verticalAmount == 0.0) return;
 
-        float x = (screenW - BASE_WINDOW_W) * 0.5f;
-        float y = (screenH - BASE_WINDOW_H) * 0.5f;
-        float contentX = x + SIDEBAR_W + 10f;
-        float contentY = y + 10f;
-        float contentW = BASE_WINDOW_W - SIDEBAR_W - 20f;
-        float contentH = BASE_WINDOW_H - 20f;
+        Layout layout = layoutFor(screenW, screenH, openAnim.get());
+        float contentX = layout.contentX();
+        float contentY = layout.contentY();
+        float contentW = layout.contentW();
+        float contentH = layout.contentH();
 
         // Only the module viewport consumes wheel input; sidebar and empty
         // space remain available to the game screen.
