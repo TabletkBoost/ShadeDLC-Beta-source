@@ -26,6 +26,7 @@ public final class ShadeClickGui {
     private boolean open = false;
     private float scrollOffset = 0f;
     private String searchQuery = "";
+    private boolean searchFocused = false;
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
@@ -45,6 +46,19 @@ public final class ShadeClickGui {
         return new Layout(x, y, w, h, scale, sidebarW,
                 x + sidebarW + 10f * scale, y + 48f * scale,
                 w - sidebarW - 20f * scale, h - 58f * scale);
+    }
+
+    private record SearchBounds(float x, float y, float w, float h) {}
+
+    private SearchBounds searchBounds(Layout layout) {
+        float headingY = layout.y() + 16f * layout.scale();
+        float searchW = Math.min(164f * layout.scale(), layout.contentW() * 0.42f);
+        return new SearchBounds(
+                layout.contentX() + layout.contentW() - searchW,
+                headingY - 3f * layout.scale(),
+                searchW,
+                24f * layout.scale()
+        );
     }
 
     private record CardLayout(Module module, float x, float y, float w,
@@ -206,15 +220,15 @@ public final class ShadeClickGui {
         fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, selectedCategory.title(),
                 headingX, headingY, 15f,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
-        float searchW = Math.min(164f * scale, layout.contentW() * 0.42f);
-        float searchX = headingX + layout.contentW() - searchW;
-        float searchY = headingY - 3f * scale;
-        gfx.drawRoundedRect(searchX, searchY, searchW, 24f * scale, 7f,
+        SearchBounds search = searchBounds(layout);
+        gfx.drawRoundedRect(search.x(), search.y(), search.w(), search.h(), 7f,
                 ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
-                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1f);
+                ShadePalette.scaleAlpha(searchFocused
+                        ? ShadePalette.ACCENT_START : ShadePalette.STROKE_SUBTLE, progress),
+                searchFocused ? 1.25f : 1f);
         String searchLabel = searchQuery.isEmpty() ? "Поиск модулей..." : searchQuery;
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, searchLabel,
-                searchX + 9f * scale, searchY + 7f * scale, 10.5f * scale,
+                search.x() + 9f * scale, search.y() + 7f * scale, 10.5f * scale,
                 ShadePalette.scaleAlpha(searchQuery.isEmpty()
                         ? ShadePalette.TEXT_SECONDARY : ShadePalette.TEXT_PRIMARY, progress));
 
@@ -501,6 +515,14 @@ public final class ShadeClickGui {
             catY += 32f;
         }
 
+        SearchBounds search = searchBounds(layout);
+        if (mouseX >= search.x() && mouseX <= search.x() + search.w()
+                && mouseY >= search.y() && mouseY <= search.y() + search.h()) {
+            searchFocused = true;
+            return true;
+        }
+        searchFocused = false;
+
         float contentX = layout.contentX();
         float contentY = layout.contentY();
         float contentW = layout.contentW();
@@ -650,30 +672,32 @@ public final class ShadeClickGui {
             listeningBind = null;
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             if (!searchQuery.isEmpty()) {
-                searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                int end = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
+                searchQuery = searchQuery.substring(0, end);
                 scrollOffset = 0f;
             }
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_SPACE) {
-            searchQuery += " ";
-            scrollOffset = 0f;
-            return true;
-        }
-        String keyName = null;
-        try {
-            keyName = GLFW.glfwGetKeyName(keyCode, 0);
-        } catch (Throwable ignored) {
-        }
-        if (keyName != null && keyName.length() == 1
-                && Character.isLetterOrDigit(keyName.charAt(0))) {
-            searchQuery += keyName.toLowerCase(Locale.ROOT);
-            scrollOffset = 0f;
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            searchFocused = false;
             return true;
         }
         return false;
+    }
+
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        if (!open || !searchFocused || event == null || !event.isAllowedChatCharacter()) {
+            return false;
+        }
+        String typed = event.codepointAsString();
+        if (typed.isEmpty() || searchQuery.codePointCount(0, searchQuery.length()) >= 48) {
+            return true;
+        }
+        searchQuery += typed;
+        scrollOffset = 0f;
+        return true;
     }
 
     private boolean matchesSearch(Module module) {
