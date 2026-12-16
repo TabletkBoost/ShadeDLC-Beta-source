@@ -33,16 +33,15 @@ public final class ShadeClickGui {
                           float contentW, float contentH) {}
 
     private Layout layoutFor(int screenW, int screenH, float progress) {
-        Layout layout = layoutFor(screenW, screenH, progress);
-        float scale = layout.scale();
-        float w = layout.w();
-        float h = layout.h();
-        float x = layout.x();
-        float y = layout.y();
+        float scale = 0.96f + 0.04f * Easing.clamp01(progress);
+        float w = BASE_WINDOW_W * scale;
+        float h = BASE_WINDOW_H * scale;
+        float x = (screenW - w) * 0.5f;
+        float y = (screenH - h) * 0.5f;
         float sidebarW = SIDEBAR_W * scale;
         return new Layout(x, y, w, h, scale, sidebarW,
-                x + sidebarW + 10f, y + 10f,
-                w - sidebarW - 20f, h - 20f);
+                x + sidebarW + 10f * scale, y + 10f * scale,
+                w - sidebarW - 20f * scale, h - 20f * scale);
     }
 
     // Active drag & bind states
@@ -82,11 +81,12 @@ public final class ShadeClickGui {
         float progress = openAnim.update(dt);
         if (progress <= 0.005f) return;
 
-        float scale = 0.96f + 0.04f * progress;
-        float w = BASE_WINDOW_W * scale;
-        float h = BASE_WINDOW_H * scale;
-        float x = (screenW - w) * 0.5f;
-        float y = (screenH - h) * 0.5f;
+        Layout layout = layoutFor(screenW, screenH, progress);
+        float scale = layout.scale();
+        float w = layout.w();
+        float h = layout.h();
+        float x = layout.x();
+        float y = layout.y();
 
         // Backdrop glass window
         gfx.drawGlassPanel(
