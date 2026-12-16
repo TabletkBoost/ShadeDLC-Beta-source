@@ -75,8 +75,9 @@ public final class ShadeClickGui {
     private SearchBounds searchBounds(Layout layout) {
         float headingY = layout.y() + 16f * layout.scale();
         float searchW = Math.min(148f * layout.scale(), layout.contentW() * 0.40f);
+        // Reserve a fixed lane for the hand-editor and language controls.
         return new SearchBounds(
-                layout.contentX() + layout.contentW() - searchW - 34f * layout.scale(),
+                layout.contentX() + layout.contentW() - searchW - 98f * layout.scale(),
                 headingY - 3f * layout.scale(),
                 searchW,
                 24f * layout.scale()
