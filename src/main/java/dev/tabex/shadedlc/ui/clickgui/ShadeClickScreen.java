@@ -117,7 +117,7 @@ public final class ShadeClickScreen extends Screen {
             double scrollY
     ) {
         if (scrollY != 0.0) {
-            clickGui.mouseScrolled(scrollY);
+            clickGui.mouseScrolled(mouseX, mouseY, scrollY, width, height);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
