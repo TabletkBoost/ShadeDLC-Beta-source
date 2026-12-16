@@ -25,6 +25,7 @@ public final class ShadeClickGui {
     private Category selectedCategory = Category.VISUALS;
     private boolean open = false;
     private float scrollOffset = 0f;
+    private String searchQuery = "";
 
     private final AnimatedValue openAnim = new AnimatedValue(0f, 15f);
 
@@ -42,8 +43,8 @@ public final class ShadeClickGui {
         float y = (screenH - h) * 0.5f;
         float sidebarW = w * 0.21f;
         return new Layout(x, y, w, h, scale, sidebarW,
-                x + sidebarW + 10f * scale, y + 10f * scale,
-                w - sidebarW - 20f * scale, h - 20f * scale);
+                x + sidebarW + 10f * scale, y + 48f * scale,
+                w - sidebarW - 20f * scale, h - 58f * scale);
     }
 
     private record CardLayout(Module module, float x, float y, float w,
@@ -53,6 +54,7 @@ public final class ShadeClickGui {
                                                float contentW, float contentH) {
         List<Module> visible = modules.stream()
                 .filter(module -> module.category() == selectedCategory)
+                .filter(this::matchesSearch)
                 .toList();
         List<CardLayout> cards = new java.util.ArrayList<>(visible.size());
         float gap = 10f;
@@ -84,6 +86,7 @@ public final class ShadeClickGui {
     private float getGridContentHeight(float contentW) {
         List<Module> visible = modules.stream()
                 .filter(module -> module.category() == selectedCategory)
+                .filter(this::matchesSearch)
                 .toList();
         float total = 0f;
         for (int i = 0; i < visible.size(); i += 2) {
@@ -196,6 +199,24 @@ public final class ShadeClickGui {
             );
             catY += 32f;
         }
+
+        // Content heading and compact search field.
+        float headingX = layout.contentX();
+        float headingY = y + 16f * scale;
+        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, selectedCategory.title(),
+                headingX, headingY, 15f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
+        float searchW = Math.min(164f * scale, layout.contentW() * 0.42f);
+        float searchX = headingX + layout.contentW() - searchW;
+        float searchY = headingY - 3f * scale;
+        gfx.drawRoundedRect(searchX, searchY, searchW, 24f * scale, 7f,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 1f);
+        String searchLabel = searchQuery.isEmpty() ? "Поиск модулей..." : searchQuery;
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, searchLabel,
+                searchX + 9f * scale, searchY + 7f * scale, 10.5f * scale,
+                ShadePalette.scaleAlpha(searchQuery.isEmpty()
+                        ? ShadePalette.TEXT_SECONDARY : ShadePalette.TEXT_PRIMARY, progress));
 
         // Right module list viewport
         float contentX = layout.contentX();
@@ -629,7 +650,37 @@ public final class ShadeClickGui {
             listeningBind = null;
             return true;
         }
+        if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            if (!searchQuery.isEmpty()) {
+                searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                scrollOffset = 0f;
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_SPACE) {
+            searchQuery += " ";
+            scrollOffset = 0f;
+            return true;
+        }
+        String keyName = null;
+        try {
+            keyName = GLFW.glfwGetKeyName(keyCode, 0);
+        } catch (Throwable ignored) {
+        }
+        if (keyName != null && keyName.length() == 1
+                && Character.isLetterOrDigit(keyName.charAt(0))) {
+            searchQuery += keyName.toLowerCase(Locale.ROOT);
+            scrollOffset = 0f;
+            return true;
+        }
         return false;
+    }
+
+    private boolean matchesSearch(Module module) {
+        if (searchQuery.isBlank()) return true;
+        String query = searchQuery.toLowerCase(Locale.ROOT);
+        return module.name().toLowerCase(Locale.ROOT).contains(query)
+                || module.subtitle().toLowerCase(Locale.ROOT).contains(query);
     }
 
     private void applySliderMouse(double mouseX) {
