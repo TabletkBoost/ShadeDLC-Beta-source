@@ -292,12 +292,6 @@ public final class ShadeClickGui {
             }
         }
         gfx.popScissor();
-            }
-
-            cursorY += totalCardH + 8f;
-        }
-
-        gfx.popScissor();
     }
 
     private float renderBooleanRow(
