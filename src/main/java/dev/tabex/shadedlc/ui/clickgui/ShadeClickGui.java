@@ -507,6 +507,12 @@ public final class ShadeClickGui {
                     panelX, tabY + 132f, 9f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
             fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "Выберите готовый оттенок",
                     panelX, tabY + 158f, 8.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+            gfx.drawRoundedRect(panelX, tabY + 184f, Math.min(126f, panelW), 23f, 6f,
+                    ShadePalette.scaleAlpha(ShadePalette.CARD_BG, alpha),
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "СБРОСИТЬ ЦВЕТ",
+                    panelX + 9f, tabY + 191f, 8f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
         } else {
             String[] rows = handEditorTab == 0
                     ? new String[]{"Отображение рук", "Левая рука", "Правая рука"}
@@ -817,6 +823,12 @@ public final class ShadeClickGui {
             if (button == 0 && mouseY >= modalY + 58f && mouseY <= modalY + 82f
                     && mouseX >= panelX && mouseX <= panelX + panelW) {
                 handEditorTab = Math.max(0, Math.min(2, (int) ((mouseX - panelX) / (tabW + 4f))));
+                return true;
+            }
+            if (button == 0 && handEditorTab == 1
+                    && mouseY >= modalY + 242f && mouseY <= modalY + 265f
+                    && mouseX >= panelX && mouseX <= panelX + Math.min(126f, panelW)) {
+                handMaterialColor = 0xFF9B7BFF;
                 return true;
             }
             if (button == 0 && handEditorTab == 1
