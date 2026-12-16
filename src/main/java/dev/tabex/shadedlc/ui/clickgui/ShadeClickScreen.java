@@ -1,0 +1,151 @@
+package dev.tabex.shadedlc.ui.clickgui;
+
+import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
+import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Input-owning Minecraft screen for the custom deferred Shade ClickGUI.
+ * The world remains visible behind the translucent interface.
+ */
+public final class ShadeClickScreen extends Screen {
+
+    private final ShadeClickGui clickGui;
+    private final Blaze3DCommandBackend backend;
+    private final ShadeFontRenderer fonts;
+    private long lastFrameNanos = System.nanoTime();
+
+    public ShadeClickScreen(
+            ShadeClickGui clickGui,
+            Blaze3DCommandBackend backend,
+            ShadeFontRenderer fonts
+    ) {
+        super(Component.literal("ShadeDLC"));
+        this.clickGui = clickGui;
+        this.backend = backend;
+        this.fonts = fonts;
+        this.clickGui.setOpen(true);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void extractBackground(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick
+    ) {
+        // Intentionally transparent: keep the live game world visible.
+    }
+
+    @Override
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick
+    ) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        long now = System.nanoTime();
+        float dt = Math.max(0.0f, Math.min(
+                (now - lastFrameNanos) / 1_000_000_000.0f,
+                0.1f
+        ));
+        lastFrameNanos = now;
+
+        backend.beginFrame(graphics);
+        try {
+            clickGui.render(
+                    new dev.tabex.shadedlc.render.pipeline.GlassRenderEngine(backend),
+                    fonts,
+                    width,
+                    height,
+                    mouseX,
+                    mouseY,
+                    dt
+            );
+        } finally {
+            backend.flush();
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        int button = toGuiButton(event.button().button());
+        if (button >= 0 && clickGui.mouseClicked(
+                event.x(), event.y(), button, width, height, fonts
+        )) {
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        int button = toGuiButton(event.button().button());
+        if (button >= 0) {
+            clickGui.mouseReleased(event.x(), event.y(), button);
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        int button = toGuiButton(event.button().button());
+        if (button >= 0) {
+            clickGui.mouseDragged(event.x(), event.y(), button);
+            return true;
+        }
+        return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseScrolled(
+            double mouseX,
+            double mouseY,
+            double scrollX,
+            double scrollY
+    ) {
+        if (scrollY != 0.0) {
+            clickGui.mouseScrolled(scrollY);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape()) {
+            onClose();
+            return true;
+        }
+        if (clickGui.keyPressed(event.key())) {
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void onClose() {
+        clickGui.setOpen(false);
+        super.onClose();
+    }
+
+    private static int toGuiButton(int sdlButton) {
+        return switch (sdlButton) {
+            case 1 -> 0;
+            case 3 -> 1;
+            default -> -1;
+        };
+    }
+}
