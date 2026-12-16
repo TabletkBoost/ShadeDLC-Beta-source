@@ -6,7 +6,6 @@ import dev.tabex.shadedlc.render.math.EasingMath;
 import dev.tabex.shadedlc.render.particle.MicroParticleSystem;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.theme.ShadePalette;
-import org.lwjgl.opengl.GL11;
 
 public final class ShadeIntroRenderer {
     public static final float TOTAL_DURATION_SEC = 1.40f;
@@ -89,29 +88,22 @@ public final class ShadeIntroRenderer {
             float shadeX = EasingMath.lerp(shadeStartX, shadeEndX, p2);
             float shadeY = iconCenterY - fontShade.getLineHeight(FontFamily.PLUS_JAKARTA_SEMIBOLD, SHADE_FONT_SIZE) * 0.5f;
 
-            float dpiX = fbW / Math.max(logicalW, 1.0f);
-            int scissorX = Math.max(0, (int) Math.floor(iconRightX * dpiX));
-            int scissorW = Math.max(0, fbW - scissorX);
-
             int textColor = ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, p2 * masterAlpha);
-            if (scissorW > 0 && fbH > 0) {
-                drawWithScissor(scissorX, 0, scissorW, fbH, () -> fontShade.drawString(
-                        FontFamily.PLUS_JAKARTA_SEMIBOLD,
-                        "Shade",
-                        shadeX,
-                        shadeY,
-                        SHADE_FONT_SIZE,
-                        textColor
-                ));
-            } else {
-                fontShade.drawString(
-                        FontFamily.PLUS_JAKARTA_SEMIBOLD,
-                        "Shade",
-                        shadeX,
-                        shadeY,
-                        SHADE_FONT_SIZE,
-                        textColor
-                );
+            float clipWidth = Math.max(0.0f, logicalW - iconRightX);
+            if (clipWidth > 0.0f && logicalH > 0.0f) {
+                gfx.pushScissor(iconRightX, 0.0f, clipWidth, logicalH);
+                try {
+                    fontShade.drawString(
+                            FontFamily.PLUS_JAKARTA_SEMIBOLD,
+                            "Shade",
+                            shadeX,
+                            shadeY,
+                            SHADE_FONT_SIZE,
+                            textColor
+                    );
+                } finally {
+                    gfx.popScissor();
+                }
             }
         }
 
@@ -158,31 +150,6 @@ public final class ShadeIntroRenderer {
             );
 
             particles.render(gfx, badgeCenterX, badgeCenterY, p3Raw, p3, masterAlpha);
-        }
-    }
-
-    private static void drawWithScissor(int x, int y, int w, int h, Runnable drawCall) {
-        boolean wasEnabled = false;
-        int[] prevBox = new int[4];
-        try {
-            wasEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-            if (wasEnabled) {
-                GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, prevBox);
-            }
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            GL11.glScissor(x, y, w, h);
-            drawCall.run();
-        } catch (Throwable ignored) {
-            drawCall.run();
-        } finally {
-            try {
-                if (wasEnabled) {
-                    GL11.glScissor(prevBox[0], prevBox[1], prevBox[2], prevBox[3]);
-                } else {
-                    GL11.glDisable(GL11.GL_SCISSOR_TEST);
-                }
-            } catch (Throwable ignored) {
-            }
         }
     }
 
