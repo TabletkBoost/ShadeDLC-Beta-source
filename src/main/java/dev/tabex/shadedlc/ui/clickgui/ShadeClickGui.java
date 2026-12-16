@@ -1007,7 +1007,11 @@ public final class ShadeClickGui {
             }
             return true;
         }
-        if (handEditorOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {\n            handEditorOpen = false;\n            return true;\n        }\n        if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (handEditorOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            handEditorOpen = false;
+            return true;
+        }
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             searchFocused = false;
             return true;
         }
