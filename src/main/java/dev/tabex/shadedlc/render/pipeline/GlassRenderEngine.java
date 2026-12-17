@@ -11,6 +11,7 @@ public final class GlassRenderEngine {
 
     public enum PassType {
         BLUR_REGION,
+        SDF_GLASS_RECT,
         SDF_ROUNDED_RECT,
         SDF_GRADIENT_RECT,
         SDF_CIRCLE,
@@ -46,9 +47,16 @@ public final class GlassRenderEngine {
      */
     public void drawGlassPanel(float x, float y, float w, float h, float radius, float blurStrength, int fillArgb, int strokeArgb) {
         if (blurStrength > 0f) {
-            backend.execute2DCommand(PassType.BLUR_REGION, x, y, w, h, radius, 0f, fillArgb, 0, 0, blurStrength);
+            backend.execute2DCommand(PassType.SDF_GLASS_RECT, x, y, w, h, radius, 0f,
+                    fillArgb, fillArgb, 0, blurStrength);
+        } else {
+            backend.execute2DCommand(PassType.SDF_ROUNDED_RECT, x, y, w, h, radius, 0f,
+                    fillArgb, fillArgb, 0, 0f);
         }
-        backend.execute2DCommand(PassType.SDF_ROUNDED_RECT, x, y, w, h, radius, 1.0f, fillArgb, fillArgb, strokeArgb, 0f);
+        if ((strokeArgb >>> 24) != 0) {
+            backend.execute2DCommand(PassType.SDF_ROUNDED_RECT, x, y, w, h, radius, 1.0f,
+                    fillArgb, fillArgb, strokeArgb, 0f);
+        }
     }
 
     public void drawRoundedRect(float x, float y, float w, float h, float radius, int fillArgb, int strokeArgb, float strokeWidth) {
