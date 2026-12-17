@@ -12,6 +12,8 @@ import dev.tabex.shadedlc.render.font.ShadeFontRenderer.FontFamily;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.theme.ShadePalette;
 import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Locale;
 import org.lwjgl.glfw.GLFW;
 
@@ -23,6 +25,7 @@ public final class ShadeClickGui {
     private static final float HEADER_ROW_H = 44f;
 
     private final List<Module> modules;
+    private final Map<Setting.BooleanSetting, AnimatedValue> booleanSettingAnimations = new IdentityHashMap<>();
     private Category selectedCategory = Category.VISUALS;
     private boolean open = false;
     private float scrollOffset = 0f;
@@ -416,7 +419,7 @@ public final class ShadeClickGui {
                 for (Setting<?> setting : mod.settings()) {
                     if (!setting.isVisible()) continue;
                     if (setting instanceof Setting.BooleanSetting boolSet) {
-                        rowY = renderBooleanRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, boolSet, rowAlpha);
+                        rowY = renderBooleanRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, boolSet, rowAlpha, dt);
                     } else if (setting instanceof Setting.SliderSetting sliderSet) {
                         rowY = renderSliderRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, sliderSet, rowAlpha);
                     } else if (setting instanceof Setting.ModeSetting modeSet) {
@@ -771,7 +774,7 @@ public final class ShadeClickGui {
 
     private float renderBooleanRow(
             GlassRenderEngine gfx, ShadeFontRenderer fonts,
-            float x, float y, float w, Setting.BooleanSetting set, float alpha
+            float x, float y, float w, Setting.BooleanSetting set, float alpha, float dt
     ) {
         fonts.drawString(
                 FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
@@ -783,17 +786,18 @@ public final class ShadeClickGui {
         float bx = x + w - boxW;
         float by = y + 3.5f;
         boolean val = set.get();
+        AnimatedValue animation = booleanSettingAnimations.computeIfAbsent(
+                set, ignored -> new AnimatedValue(val ? 1f : 0f, 18f));
+        animation.setTarget(val ? 1f : 0f);
+        float blend = Easing.clamp01(animation.update(dt));
 
-        if (val) {
-            gfx.drawGradientRect(bx, by, boxW, boxH, boxH * 0.5f,
-                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha),
-                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha));
-        } else {
-            gfx.drawRoundedRect(bx, by, boxW, boxH, boxH * 0.5f,
-                    ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
-                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
-        }
-        float dotX = val ? (bx + boxW - 10.5f) : (bx + 2.5f);
+        gfx.drawGradientRect(bx, by, boxW, boxH, boxH * 0.5f,
+                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha * (1f - blend)),
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * blend));
+        gfx.drawRoundedRect(bx, by, boxW, boxH, boxH * 0.5f,
+                0, ShadePalette.scaleAlpha(ShadePalette.lerpColor(
+                        ShadePalette.STROKE_SUBTLE, ShadePalette.ACCENT_START, blend), alpha), 0.8f);
+        float dotX = bx + 2.5f + (boxW - 13f) * blend;
         gfx.drawCircle(dotX + 4f, by + boxH * 0.5f, 4f,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
         return y + 24f;
