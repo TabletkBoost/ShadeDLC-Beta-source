@@ -7,6 +7,7 @@ import dev.tabex.shadedlc.render.anim.AnimatedValue;
 import dev.tabex.shadedlc.render.anim.Easing;
 import dev.tabex.shadedlc.render.brand.ShadeBrandRenderer;
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
+import dev.tabex.shadedlc.render.hand.HandRenderSettings;
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer.FontFamily;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.theme.ShadePalette;
@@ -1203,6 +1204,24 @@ public final class ShadeClickGui {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Returns a renderer-facing immutable snapshot of the current hand options.
+     * Rendering code can consume this without depending on ClickGUI internals.
+     */
+    public HandRenderSettings handRenderSettings() {
+        return new HandRenderSettings(
+                handVisible,
+                handLeftVisible,
+                handRightVisible,
+                handSwingEnabled,
+                handSwingSpeed,
+                handSwingAmplitude,
+                handMaterialColor,
+                handGridVisible,
+                handSwingPhase
+        );
     }
 
     public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
