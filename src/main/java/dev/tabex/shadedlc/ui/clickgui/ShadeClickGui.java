@@ -418,8 +418,10 @@ public final class ShadeClickGui {
     private void renderHandEditor(
             GlassRenderEngine gfx, ShadeFontRenderer fonts, int screenW, int screenH, float alpha
     ) {
-        float w = Math.min(screenW - 40f, Math.min(1200f, screenW * 0.74f));
-        float h = Math.min(screenH - 40f, Math.min(760f, screenH * 0.70f));
+        float widthRatio = screenW < 600 ? 0.96f : 0.74f;
+        float heightRatio = screenH < 560 ? 0.90f : 0.70f;
+        float w = Math.min(screenW - 16f, Math.min(1200f, screenW * widthRatio));
+        float h = Math.min(screenH - 16f, Math.min(760f, screenH * heightRatio));
         float x = (screenW - w) * 0.5f;
         float y = (screenH - h) * 0.5f;
         gfx.drawRoundedRect(0f, 0f, screenW, screenH, 0f,
@@ -844,8 +846,10 @@ public final class ShadeClickGui {
 
         Layout layout = layoutFor(screenW, screenH, openAnim.get());
         if (handEditorOpen) {
-            float modalW = Math.min(screenW - 40f, Math.min(1200f, screenW * 0.74f));
-            float modalH = Math.min(screenH - 40f, Math.min(760f, screenH * 0.70f));
+            float widthRatio = screenW < 600 ? 0.96f : 0.74f;
+            float heightRatio = screenH < 560 ? 0.90f : 0.70f;
+            float modalW = Math.min(screenW - 16f, Math.min(1200f, screenW * widthRatio));
+            float modalH = Math.min(screenH - 16f, Math.min(760f, screenH * heightRatio));
             float modalX = (screenW - modalW) * 0.5f;
             float modalY = (screenH - modalH) * 0.5f;
             if (button == 0 && mouseX >= modalX + modalW - 86f && mouseX <= modalX + modalW - 20f
