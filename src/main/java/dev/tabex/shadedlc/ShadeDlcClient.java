@@ -88,6 +88,23 @@ public final class ShadeDlcClient implements ClientModInitializer {
                     + client.getResourceManager().getResource(vertexShader).isPresent()
                     + ", " + fragmentShader + "="
                     + client.getResourceManager().getResource(fragmentShader).isPresent());
+
+            String[] uiShaderNames = {
+                    "kawase_downsample.frag",
+                    "kawase_quad.vert",
+                    "kawase_upsample.frag",
+                    "sdf_glass_rect.frag",
+                    "sdf_glass_rect.vert"
+            };
+            StringBuilder uiProbe = new StringBuilder("[ShadeDLC] UI shader resources:");
+            for (String shaderName : uiShaderNames) {
+                Identifier shaderId = Identifier.fromNamespaceAndPath(
+                        "shadedlc", "shaders/ui/" + shaderName
+                );
+                uiProbe.append(' ').append(shaderName).append('=')
+                        .append(client.getResourceManager().getResource(shaderId).isPresent());
+            }
+            System.out.println(uiProbe);
             shaderResourceProbeDone = true;
         }
 
