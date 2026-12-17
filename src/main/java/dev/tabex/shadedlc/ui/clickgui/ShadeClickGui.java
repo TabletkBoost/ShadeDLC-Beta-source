@@ -823,27 +823,32 @@ public final class ShadeClickGui {
         );
 
         float trackX = x;
-        float trackY = y + 17f;
+        float trackY = y + 18f;
         float trackW = w;
         float trackH = 4f;
 
         gfx.drawRoundedRect(trackX, trackY, trackW, trackH, 2f,
                 ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
-                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha * 0.72f), 0.7f);
 
         double span = Math.max(1e-6, set.max() - set.min());
-        float ratio = (float) ((set.get() - set.min()) / span);
-        ratio = Easing.clamp01(ratio);
-        float fillW = Math.max(4f, trackW * ratio);
-
-        gfx.drawGradientRect(trackX, trackY, fillW, trackH, 2f,
-                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha),
-                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha));
-
+        float ratio = Easing.clamp01((float) ((set.get() - set.min()) / span));
         float thumbX = trackX + trackW * ratio;
         float thumbY = trackY + trackH * 0.5f;
-        gfx.drawGlow(thumbX, thumbY, 8f, ShadePalette.scaleAlpha(ShadePalette.ACCENT_GLOW, alpha * 0.7f), 0.7f);
-        gfx.drawCircle(thumbX, thumbY, 4.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
+        float fillW = Math.max(0f, thumbX - trackX);
+
+        if (fillW > 0.5f) {
+            gfx.drawGradientRect(trackX, trackY, fillW, trackH, 2f,
+                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha),
+                    ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha));
+        }
+        // A restrained halo and double-ring thumb keep the value readable
+        // without turning every setting row into a glowing element.
+        gfx.drawCircle(thumbX, thumbY, 6.2f, 0,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_GLOW, alpha * 0.72f), 1.1f);
+        gfx.drawCircle(thumbX, thumbY, 3.8f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha), 0.8f);
 
         return y + 24f;
     }
@@ -868,12 +873,16 @@ public final class ShadeClickGui {
             float mw = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, mode, 10.5f) + 14f;
             if (selected) {
                 gfx.drawGradientRect(pillX, pillY, mw, pillH, 5f,
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.85f),
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.85f));
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.72f),
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.72f));
+                gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f, 0,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.78f), 0.8f);
+                gfx.drawRoundedRect(pillX + 1f, pillY + 1f, Math.max(0f, mw - 2f), 1f, 0.5f,
+                        ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha * 0.16f), 0, 0f);
             } else {
                 gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f,
                         ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
-                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1.0f);
+                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 0.8f);
             }
             fonts.drawString(
                     FontFamily.PLUS_JAKARTA_MEDIUM, mode,
