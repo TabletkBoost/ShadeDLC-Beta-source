@@ -41,6 +41,7 @@ public final class ShadeClickGui {
     private boolean handSwingEnabled = true;
     private float handSwingSpeed = 0.72f;
     private float handSwingAmplitude = 0.48f;
+    private float handSwingPhase;
     private int draggingHandSlider = -1;
     private float handSliderTrackX;
     private float handSliderTrackW;
@@ -190,6 +191,9 @@ public final class ShadeClickGui {
         float progress = openAnim.update(dt);
         if (progress <= 0.005f) return;
 
+        if (handEditorOpen && handSwingEnabled) {
+            handSwingPhase = (handSwingPhase + dt * handSwingSpeed * 4.0f) % (float) (Math.PI * 2.0);
+        }
         Layout layout = layoutFor(screenW, screenH, progress);
         float scale = layout.scale();
         float w = layout.w();
@@ -466,13 +470,15 @@ public final class ShadeClickGui {
                 viewerX + 78f, viewerControlY + 6f, 8f,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
         float handY = bodyY + bodyH * 0.48f;
+        float swingOffset = handSwingEnabled
+                ? (float) Math.sin(handSwingPhase) * handSwingAmplitude * 12f : 0f;
         int handColor = ShadePalette.lerpColor(0xFFB8A4A0, handMaterialColor, handEditorTab == 1 ? 0.35f : 0.12f);
         if (handVisible && handLeftVisible) {
-            gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f, 30f, 76f, 12f,
+            gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f + swingOffset, 30f, 76f, 12f,
                     ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
         }
         if (handVisible && handRightVisible) {
-            gfx.drawRoundedRect(viewerX + viewerW * 0.54f, handY - 26f, 30f, 76f, 12f,
+            gfx.drawRoundedRect(viewerX + viewerW * 0.54f, handY - 26f - swingOffset, 30f, 76f, 12f,
                     ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
         }
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ЛЕВАЯ",
