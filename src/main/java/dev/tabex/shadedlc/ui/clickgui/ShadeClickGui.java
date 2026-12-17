@@ -867,6 +867,44 @@ public final class ShadeClickGui {
                 handEditorTab = Math.max(0, Math.min(2, (int) ((mouseX - panelX) / (tabW + 4f))));
                 return true;
             }
+            float handRowsY = modalY + 126f;
+            if (button == 0 && handEditorTab == 0) {
+                for (int i = 0; i < 3; i++) {
+                    float rowY = handRowsY + i * 48f;
+                    if (mouseX >= panelX && mouseX <= panelX + panelW
+                            && mouseY >= rowY && mouseY <= rowY + 30f) {
+                        if (i == 0) handVisible = !handVisible;
+                        else if (i == 1) handLeftVisible = !handLeftVisible;
+                        else handRightVisible = !handRightVisible;
+                        return true;
+                    }
+                }
+            }
+            if (button == 0 && handEditorTab == 2) {
+                if (mouseX >= panelX && mouseX <= panelX + panelW
+                        && mouseY >= handRowsY && mouseY <= handRowsY + 30f) {
+                    handSwingEnabled = !handSwingEnabled;
+                    return true;
+                }
+                float speedTrackY = handRowsY + 48f + 22f;
+                float amplitudeTrackY = handRowsY + 96f + 22f;
+                if (mouseX >= panelX - 4f && mouseX <= panelX + panelW + 4f
+                        && mouseY >= speedTrackY - 7f && mouseY <= speedTrackY + 12f) {
+                    draggingHandSlider = 0;
+                    handSliderTrackX = panelX;
+                    handSliderTrackW = panelW;
+                    applyHandSliderMouse(mouseX);
+                    return true;
+                }
+                if (mouseX >= panelX - 4f && mouseX <= panelX + panelW + 4f
+                        && mouseY >= amplitudeTrackY - 7f && mouseY <= amplitudeTrackY + 12f) {
+                    draggingHandSlider = 1;
+                    handSliderTrackX = panelX;
+                    handSliderTrackW = panelW;
+                    applyHandSliderMouse(mouseX);
+                    return true;
+                }
+            }
             if (button == 0 && handEditorTab == 1
                     && mouseY >= modalY + 242f && mouseY <= modalY + 265f
                     && mouseX >= panelX && mouseX <= panelX + Math.min(126f, panelW)) {
@@ -1072,14 +1110,28 @@ public final class ShadeClickGui {
     }
 
     public void mouseDragged(double mouseX, double mouseY, int button) {
-        if (button == 0 && draggingSlider != null) {
+        if (button != 0) return;
+        if (draggingSlider != null) {
             applySliderMouse(mouseX);
+        } else if (draggingHandSlider >= 0) {
+            applyHandSliderMouse(mouseX);
         }
     }
 
     public void mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) {
             draggingSlider = null;
+            draggingHandSlider = -1;
+        }
+    }
+
+    private void applyHandSliderMouse(double mouseX) {
+        if (draggingHandSlider < 0) return;
+        float ratio = Easing.clamp01(((float) mouseX - handSliderTrackX) / Math.max(1f, handSliderTrackW));
+        if (draggingHandSlider == 0) {
+            handSwingSpeed = 0.1f + ratio * 1.9f;
+        } else {
+            handSwingAmplitude = ratio;
         }
     }
 
@@ -1133,6 +1185,7 @@ public final class ShadeClickGui {
         }
         if (handEditorOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             handEditorOpen = false;
+            draggingHandSlider = -1;
             return true;
         }
         if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
