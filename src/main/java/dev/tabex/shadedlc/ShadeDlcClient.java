@@ -46,7 +46,8 @@ public final class ShadeDlcClient implements ClientModInitializer {
     private long lastTickNanos = System.nanoTime();
     private long lastFrameNanos = System.nanoTime();
 
-    private boolean windowBootTriggered;
+    private static boolean windowBootTriggered;
+    private static long lastBootFrameNanos = System.nanoTime();
 
     @Override
     public void onInitializeClient() {
@@ -124,18 +125,6 @@ public final class ShadeDlcClient implements ClientModInitializer {
             return;
         }
 
-        if (!windowBootTriggered) {
-            windowBootTriggered = true;
-
-            shade.bootController().onWindowShown(
-                    glassEngine,
-                    fontShade,
-                    fontMono,
-                    () -> shade.bootController()
-                            .reportLoadingState(1.0f, "ready", true)
-            );
-        }
-
         int framebufferWidth = Math.max(
                 1,
                 client.getWindow().getWidth()
@@ -176,6 +165,76 @@ public final class ShadeDlcClient implements ClientModInitializer {
         } finally {
             backend.flush();
         }
+    }
+
+    /**
+     * Renders Shade's startup overlay in place of Minecraft's vanilla resource-loading overlay.
+     * Returns true while the custom overlay owns this frame.
+     */
+    public static boolean renderCustomLoadingOverlay(
+            GuiGraphicsExtractor graphics,
+            float vanillaProgress
+    ) {
+        if (shade == null || backend == null || glassEngine == null
+                || fontShade == null || fontMono == null) {
+            return false;
+        }
+
+        if (!windowBootTriggered) {
+            windowBootTriggered = true;
+            lastBootFrameNanos = System.nanoTime();
+            shade.bootController().onWindowShown(
+                    glassEngine,
+                    fontShade,
+                    fontMono,
+                    () -> { }
+            );
+        }
+
+        if (!shade.bootController().isBlockingWindow()) {
+            return false;
+        }
+
+        float progress = Math.max(0.0f, Math.min(1.0f, vanillaProgress));
+        shade.bootController().reportLoadingState(
+                progress,
+                progress >= 0.999f ? "ready" : "loading resources",
+                progress >= 0.999f
+        );
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.getWindow() == null) {
+            return false;
+        }
+
+        long now = System.nanoTime();
+        float dt = Math.max(0.0f, Math.min(
+                (now - lastBootFrameNanos) / 1_000_000_000.0f,
+                0.1f
+        ));
+        lastBootFrameNanos = now;
+
+        float logicalWidth = Math.max(1.0f, graphics.guiWidth());
+        float logicalHeight = Math.max(1.0f, graphics.guiHeight());
+        int framebufferWidth = Math.max(1, client.getWindow().getWidth());
+        int framebufferHeight = Math.max(1, client.getWindow().getHeight());
+
+        backend.beginFrame(graphics);
+        try {
+            shade.bootController().renderFrame(
+                    glassEngine,
+                    fontShade,
+                    fontMono,
+                    logicalWidth,
+                    logicalHeight,
+                    framebufferWidth,
+                    framebufferHeight
+            );
+        } finally {
+            backend.flush();
+        }
+
+        return true;
     }
 
     private static int readFps(Minecraft client) {
