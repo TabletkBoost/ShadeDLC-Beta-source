@@ -424,7 +424,7 @@ public final class ShadeClickGui {
                     } else if (setting instanceof Setting.BindSetting bindSet) {
                         rowY = renderBindRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, bindSet, rowAlpha);
                     } else if (setting instanceof Setting.ColorSetting colorSet) {
-                        rowY = renderColorRow(gfx, panelX + 4f, rowY, panelW - 8f, colorSet, rowAlpha);
+                        rowY = renderColorRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, colorSet, rowAlpha);
                     }
                 }
                 gfx.popScissor();
@@ -909,24 +909,35 @@ public final class ShadeClickGui {
     }
 
     private float renderColorRow(
-            GlassRenderEngine gfx, float x, float y, float w, Setting.ColorSetting set, float alpha
+            GlassRenderEngine gfx, ShadeFontRenderer fonts,
+            float x, float y, float w, Setting.ColorSetting set, float alpha
     ) {
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
+                x, y + 7f, 10f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+
         float size = 14f;
         float gap = 6f;
-        float startX = x + w - (COLOR_PRESETS.length * (size + gap) - gap);
+        float totalW = COLOR_PRESETS.length * (size + gap) - gap;
+        float startX = x + w - totalW;
         float cy = y + 4f;
 
         for (int preset : COLOR_PRESETS) {
             boolean active = (set.get() & 0x00FFFFFF) == (preset & 0x00FFFFFF);
-            gfx.drawCircle(
-                    startX + size * 0.5f, cy + size * 0.5f, size * 0.5f,
+            float centerX = startX + size * 0.5f;
+            float centerY = cy + size * 0.5f;
+            if (active) {
+                gfx.drawCircle(centerX, centerY, size * 0.5f + 2.2f,
+                        0, ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha), 1f);
+            }
+            gfx.drawCircle(centerX, centerY, size * 0.5f,
                     ShadePalette.scaleAlpha(preset, alpha),
-                    active ? ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha) : 0,
-                    active ? 1.5f : 0f
-            );
+                    ShadePalette.scaleAlpha(active ? ShadePalette.TEXT_PRIMARY : ShadePalette.STROKE_SUBTLE,
+                            alpha * (active ? 0.9f : 0.65f)),
+                    active ? 1.1f : 0.7f);
             startX += size + gap;
         }
-        return y + 28f;
+        return y + 26f;
     }
 
     public boolean mouseClicked(
