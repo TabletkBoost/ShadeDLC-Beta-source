@@ -14,6 +14,9 @@
       "dev.tabex.shadedlc.ShadeDlcClient"
     ]
   },
+  "mixins": [
+    "sonaris.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.20.0",
     "minecraft": "~26.3",
