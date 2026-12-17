@@ -48,11 +48,12 @@ public final class ShadeClickScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
-        // Use Minecraft 26.3's native GUI blur barrier. The engine blurs the
-        // already-rendered world before this screen's translucent elements.
-        // This is a full-background blur (not a per-panel blur); the panel
-        // fill and SDF border are submitted afterward by the GUI render state.
+        // Match vanilla 26.3 menu-screen extraction: request the native blur
+        // barrier first, then add the standard subtle menu darkening layer.
+        // The blur strength follows the user's Video Settings option.
+        // This is full-background blur, not per-panel Dual Kawase yet.
         extractBlurredBackground(graphics);
+        extractMenuBackground(graphics);
     }
 
     @Override
