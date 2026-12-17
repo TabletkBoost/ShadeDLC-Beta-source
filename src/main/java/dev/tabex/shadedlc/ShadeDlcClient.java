@@ -213,56 +213,8 @@ public final class ShadeDlcClient implements ClientModInitializer {
             GuiGraphicsExtractor graphics,
             float vanillaProgress
     ) {
-        // Temporarily bypass the custom SDF overlay so resource lookup can be tested safely.
+        // Diagnostic build: bypass the custom SDF overlay while checking resource lookup.
         return false;
-    }
-
-        beginCustomLoadingOverlay();
-
-        if (!shade.bootController().isBlockingWindow()) {
-            return false;
-        }
-
-        float progress = Math.max(0.0f, Math.min(1.0f, vanillaProgress));
-        shade.bootController().reportLoadingState(
-                progress,
-                progress >= 0.999f ? "ready" : "loading resources",
-                progress >= 0.999f
-        );
-
-        Minecraft client = Minecraft.getInstance();
-        if (client.getWindow() == null) {
-            return false;
-        }
-
-        long now = System.nanoTime();
-        float dt = Math.max(0.0f, Math.min(
-                (now - lastBootFrameNanos) / 1_000_000_000.0f,
-                0.1f
-        ));
-        lastBootFrameNanos = now;
-
-        float logicalWidth = Math.max(1.0f, graphics.guiWidth());
-        float logicalHeight = Math.max(1.0f, graphics.guiHeight());
-        int framebufferWidth = Math.max(1, client.getWindow().getWidth());
-        int framebufferHeight = Math.max(1, client.getWindow().getHeight());
-
-        backend.beginFrame(graphics);
-        try {
-            shade.bootController().renderFrame(
-                    glassEngine,
-                    fontShade,
-                    fontMono,
-                    logicalWidth,
-                    logicalHeight,
-                    framebufferWidth,
-                    framebufferHeight
-            );
-        } finally {
-            backend.flush();
-        }
-
-        return true;
     }
 
     private static int readFps(Minecraft client) {
