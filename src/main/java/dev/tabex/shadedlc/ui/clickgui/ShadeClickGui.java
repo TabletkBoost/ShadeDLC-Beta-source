@@ -35,6 +35,15 @@ public final class ShadeClickGui {
     private int handEditorTab = 0;
     private int handMaterialColor = 0xFF9B7BFF;
     private boolean handGridVisible = true;
+    private boolean handVisible = true;
+    private boolean handLeftVisible = true;
+    private boolean handRightVisible = true;
+    private boolean handSwingEnabled = true;
+    private float handSwingSpeed = 0.72f;
+    private float handSwingAmplitude = 0.48f;
+    private int draggingHandSlider = -1;
+    private float handSliderTrackX;
+    private float handSliderTrackW;
     private static final int[] HAND_COLOR_PRESETS = {
             0xFF9B7BFF, 0xFFB7A1FF, 0xFF7C8CFF,
             0xFF6FB7D8, 0xFFD58BB7, 0xFFB58B70
@@ -458,10 +467,14 @@ public final class ShadeClickGui {
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
         float handY = bodyY + bodyH * 0.48f;
         int handColor = ShadePalette.lerpColor(0xFFB8A4A0, handMaterialColor, handEditorTab == 1 ? 0.35f : 0.12f);
-        gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f, 30f, 76f, 12f,
-                ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
-        gfx.drawRoundedRect(viewerX + viewerW * 0.54f, handY - 26f, 30f, 76f, 12f,
-                ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
+        if (handVisible && handLeftVisible) {
+            gfx.drawRoundedRect(viewerX + viewerW * 0.34f, handY - 26f, 30f, 76f, 12f,
+                    ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
+        }
+        if (handVisible && handRightVisible) {
+            gfx.drawRoundedRect(viewerX + viewerW * 0.54f, handY - 26f, 30f, 76f, 12f,
+                    ShadePalette.scaleAlpha(handColor, alpha), 0, 0f);
+        }
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ЛЕВАЯ",
                 viewerX + viewerW * 0.30f, bodyY + bodyH - 27f, 9f,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
@@ -513,24 +526,53 @@ public final class ShadeClickGui {
             fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "СБРОСИТЬ ЦВЕТ",
                     panelX + 9f, tabY + 191f, 8f,
                     ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
-        } else {
-            String[] rows = handEditorTab == 0
-                    ? new String[]{"Отображение рук", "Левая рука", "Правая рука"}
-                    : new String[]{"Анимация взмаха", "Скорость", "Амплитуда"};
+        } else if (handEditorTab == 0) {
             float rowY = tabY + 68f;
-            for (int i = 0; i < rows.length; i++) {
-                fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, rows[i],
-                        panelX, rowY, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
-                gfx.drawRoundedRect(panelX, rowY + 19f, panelW, 5f, 3f,
-                        ShadePalette.withAlpha(0xFFFFFF, 0.09f * alpha), 0, 0f);
-                float ratio = i == 0 ? 0.72f : i == 1 ? 0.48f : 0.84f;
-                gfx.drawRoundedRect(panelX, rowY + 19f, panelW * ratio, 5f, 3f,
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
-                rowY += 58f;
-            }
+            renderHandToggle(gfx, fonts, panelX, rowY, panelW, "Отображение рук", handVisible, alpha);
+            renderHandToggle(gfx, fonts, panelX, rowY + 48f, panelW, "Левая рука", handLeftVisible, alpha);
+            renderHandToggle(gfx, fonts, panelX, rowY + 96f, panelW, "Правая рука", handRightVisible, alpha);
+        } else {
+            float rowY = tabY + 68f;
+            renderHandToggle(gfx, fonts, panelX, rowY, panelW, "Анимация взмаха", handSwingEnabled, alpha);
+            renderHandSlider(gfx, fonts, panelX, rowY + 48f, panelW, "Скорость",
+                    (handSwingSpeed - 0.1f) / 1.9f, String.format(Locale.ROOT, "%.2fx", handSwingSpeed), alpha);
+            renderHandSlider(gfx, fonts, panelX, rowY + 96f, panelW, "Амплитуда",
+                    handSwingAmplitude, String.format(Locale.ROOT, "%.0f%%", handSwingAmplitude * 100f), alpha);
         }
-        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ПРЕДПРОСМОТР-МАКЕТ · НАСТРОЙКИ ПОКА ЛОКАЛЬНЫЕ",
-                panelX, y + h - 25f, 7f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+    }
+
+    private void renderHandToggle(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts, float x, float y, float w,
+            String label, boolean enabled, float alpha
+    ) {
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, label,
+                x, y + 4f, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+        float sx = x + w - 34f;
+        float sy = y + 1f;
+        gfx.drawRoundedRect(sx, sy, 30f, 16f, 8f,
+                ShadePalette.scaleAlpha(enabled ? ShadePalette.ACCENT_START : ShadePalette.CARD_BG, alpha),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+        gfx.drawCircle(sx + (enabled ? 22f : 8f), sy + 8f, 5f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
+    }
+
+    private void renderHandSlider(
+            GlassRenderEngine gfx, ShadeFontRenderer fonts, float x, float y, float w,
+            String label, float ratio, String value, float alpha
+    ) {
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, label,
+                x, y + 2f, 9.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+        float valueW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, value, 8.5f);
+        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, value,
+                x + w - valueW, y + 2f, 8.5f, ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha));
+        float trackY = y + 22f;
+        float clamped = Easing.clamp01(ratio);
+        gfx.drawRoundedRect(x, trackY, w, 5f, 3f,
+                ShadePalette.withAlpha(0xFFFFFF, 0.09f * alpha), 0, 0f);
+        gfx.drawRoundedRect(x, trackY, w * clamped, 5f, 3f,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
+        gfx.drawCircle(x + w * clamped, trackY + 2.5f, 5f,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha), 0, 0f);
     }
 
     private void renderPreviewPanel(
