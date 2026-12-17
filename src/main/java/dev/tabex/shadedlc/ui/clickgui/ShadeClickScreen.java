@@ -3,6 +3,7 @@ package dev.tabex.shadedlc.ui.clickgui;
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
 import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
+import dev.tabex.shadedlc.render.pipeline.GlassBackdropCapture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -48,6 +49,10 @@ public final class ShadeClickScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
+        // Allocate and seed the stable texture before GuiRenderer prepares its draw list.
+        // GameRendererMixin refreshes the same texture after the native blur barrier.
+        GlassBackdropCapture.capture();
+
         // Match vanilla 26.3 menu-screen extraction: request the native blur
         // barrier first, then add the standard subtle menu darkening layer.
         // The blur strength follows the user's Video Settings option.
@@ -161,6 +166,12 @@ public final class ShadeClickScreen extends Screen {
             return true;
         }
         return super.charTyped(event);
+    }
+
+    @Override
+    public void removed() {
+        GlassBackdropCapture.release();
+        super.removed();
     }
 
     @Override
