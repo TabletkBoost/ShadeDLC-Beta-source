@@ -167,6 +167,28 @@ public final class ShadeDlcClient implements ClientModInitializer {
         }
     }
 
+    private static void beginCustomLoadingOverlay() {
+        if (windowBootTriggered || shade == null || glassEngine == null
+                || fontShade == null || fontMono == null) {
+            return;
+        }
+
+        windowBootTriggered = true;
+        lastBootFrameNanos = System.nanoTime();
+        shade.bootController().onWindowShown(
+                glassEngine,
+                fontShade,
+                fontMono,
+                () -> { }
+        );
+    }
+
+    /** Keeps vanilla LoadingOverlay alive until Shade's replacement has completed. */
+    public static boolean shouldHoldVanillaLoadingOverlay() {
+        beginCustomLoadingOverlay();
+        return shade != null && shade.bootController().isBlockingWindow();
+    }
+
     /**
      * Renders Shade's startup overlay in place of Minecraft's vanilla resource-loading overlay.
      * Returns true while the custom overlay owns this frame.
@@ -180,16 +202,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
             return false;
         }
 
-        if (!windowBootTriggered) {
-            windowBootTriggered = true;
-            lastBootFrameNanos = System.nanoTime();
-            shade.bootController().onWindowShown(
-                    glassEngine,
-                    fontShade,
-                    fontMono,
-                    () -> { }
-            );
-        }
+        beginCustomLoadingOverlay();
 
         if (!shade.bootController().isBlockingWindow()) {
             return false;
