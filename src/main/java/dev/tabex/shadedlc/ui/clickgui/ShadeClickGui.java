@@ -408,6 +408,27 @@ public final class ShadeClickGui {
             }
         }
         gfx.popScissor();
+
+        boolean hasVisibleModules = modules.stream()
+                .anyMatch(module -> module.category() == selectedCategory && matchesSearch(module));
+        if (!hasVisibleModules) {
+            String emptyTitle = searchQuery.isBlank()
+                    ? "ПОКА ПУСТО" : "НИЧЕГО НЕ НАЙДЕНО";
+            String emptyHint = searchQuery.isBlank()
+                    ? "В этой категории пока нет модулей"
+                    : "Попробуй изменить поисковый запрос";
+            float centerX = contentX + contentW * 0.5f;
+            float centerY = contentY + contentH * 0.5f;
+            float titleWidth = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_SEMIBOLD, emptyTitle, 12f);
+            float hintWidth = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, emptyHint, 10f);
+            fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, emptyTitle,
+                    centerX - titleWidth * 0.5f, centerY - 10f, 12f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
+            fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, emptyHint,
+                    centerX - hintWidth * 0.5f, centerY + 9f, 10f,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
+        }
+
         if (layout.previewVisible()) {
             renderPreviewPanel(gfx, fonts, layout, progress);
         }
