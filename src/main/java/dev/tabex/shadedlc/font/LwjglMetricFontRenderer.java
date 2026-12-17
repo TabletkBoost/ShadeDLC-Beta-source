@@ -3,6 +3,7 @@ package dev.tabex.shadedlc.render.font;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine.PassType;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 
 public final class LwjglMetricFontRenderer implements ShadeFontRenderer {
 
@@ -26,42 +27,21 @@ public final class LwjglMetricFontRenderer implements ShadeFontRenderer {
             textSink.onDrawText(family, text, x, y, sizePx, argb);
             return;
         }
-        // Fallback geometric glyph-block submission without vanilla textures
-        float cursorX = x;
-        float h = getLineHeight(family, sizePx);
-        float baselineY = y + h * 0.25f;
-        float glyphH = Math.max(2f, h * 0.55f);
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            float gw = charWidth(family, c, sizePx);
-            if (!Character.isWhitespace(c) && backend != null) {
-                float w = Math.max(1.5f, gw * 0.72f);
-                backend.execute2DCommand(
-                        PassType.SDF_ROUNDED_RECT,
-                        cursorX, baselineY, w, glyphH,
-                        Math.min(1.5f, w * 0.35f), 0f,
-                        argb, argb, 0, 0f
-                );
-            }
-            cursorX += gw;
+        if (backend != null) {
+            backend.executeTextCommand(text, x, y, sizePx, argb);
         }
     }
 
     @Override
     public float getStringWidth(FontFamily family, String text, float sizePx) {
         if (text == null || text.isEmpty() || sizePx <= 0f) return 0f;
-        float sum = 0f;
-        for (int i = 0; i < text.length(); i++) {
-            sum += charWidth(family, text.charAt(i), sizePx);
-        }
-        return sum;
+        return Minecraft.getInstance().font.width(text) * (sizePx / 9.0f);
     }
 
     @Override
     public float getLineHeight(FontFamily family, float sizePx) {
         if (sizePx <= 0f) return 0f;
-        float factor = (family == FontFamily.JETBRAINS_MONO_MEDIUM) ? 1.24f : 1.20f;
-        return sizePx * factor;
+        return Minecraft.getInstance().font.lineHeight * (sizePx / 9.0f);
     }
 
     private static float charWidth(FontFamily family, char c, float sizePx) {

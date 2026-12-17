@@ -6,6 +6,7 @@ import dev.tabex.shadedlc.render.font.LwjglMetricFontRenderer;
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
 import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
+import dev.tabex.shadedlc.ui.clickgui.ShadeClickScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -88,9 +89,15 @@ public final class ShadeDlcClient implements ClientModInitializer {
         );
 
         while (OPEN_GUI.consumeClick()) {
-            shade.clickGui().setOpen(
-                    !shade.clickGui().isOpen()
-            );
+            if (client.gui.screen() instanceof ShadeClickScreen) {
+                client.gui.setScreen(null);
+            } else {
+                client.gui.setScreen(new ShadeClickScreen(
+                        shade.clickGui(),
+                        backend,
+                        fontShade
+                ));
+            }
         }
     }
 
