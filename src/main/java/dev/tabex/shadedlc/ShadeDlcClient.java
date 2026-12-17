@@ -7,9 +7,11 @@ import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
 import dev.tabex.shadedlc.render.hand.HandRenderSettings;
 import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
+import dev.tabex.shadedlc.render.pipeline.GlassBackdropCapture;
 import dev.tabex.shadedlc.ui.clickgui.ShadeClickScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -66,6 +68,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(OPEN_GUI);
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GlassBackdropCapture.release());
 
         HudElementRegistry.addLast(
                 HUD_ID,
