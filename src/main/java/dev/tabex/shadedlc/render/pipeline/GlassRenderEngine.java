@@ -3,9 +3,8 @@ package dev.tabex.shadedlc.render.pipeline;
 /**
  * Deferred GUI command façade for ShadeDLC's render pipeline.
  *
- * <p>The current backend implements procedural SDF shapes and scissor state.
- * Region blur and bloom remain explicit pass types, but are not rendered yet;
- * callers must not treat those requests as completed visual effects.</p>
+ * <p>The backend implements procedural SDF shapes, captured-scene glass sampling,
+ * and scissor state. Region-local blur and bloom are still reserved effects.</p>
  */
 public final class GlassRenderEngine {
 
@@ -42,8 +41,9 @@ public final class GlassRenderEngine {
     }
 
     /**
-     * Submits a translucent panel and requests a background blur when desired.
-     * The blur request is currently a reserved pass and is not yet implemented.
+     * Submits a translucent glass surface. Positive blur strength selects the
+     * captured Minecraft backdrop sampler; blur radius itself is controlled by
+     * the game's native menu-background blur setting.
      */
     public void drawGlassPanel(float x, float y, float w, float h, float radius, float blurStrength, int fillArgb, int strokeArgb) {
         if (blurStrength > 0f) {
@@ -56,6 +56,13 @@ public final class GlassRenderEngine {
         if ((strokeArgb >>> 24) != 0) {
             backend.execute2DCommand(PassType.SDF_ROUNDED_RECT, x, y, w, h, radius, 1.0f,
                     fillArgb, fillArgb, strokeArgb, 0f);
+            int highlightAlpha = Math.min(58, Math.max(0, (strokeArgb >>> 24) / 2));
+            if (highlightAlpha > 0 && w > radius * 2f + 8f) {
+                int highlight = (highlightAlpha << 24) | 0x00FFFFFF;
+                backend.execute2DCommand(PassType.SDF_ROUNDED_RECT,
+                        x + radius, y + 1.5f, w - radius * 2f, 1f,
+                        0.5f, 0f, highlight, highlight, 0, 0f);
+            }
         }
     }
 
