@@ -4,6 +4,7 @@ package dev.tabex.shadedlc;
 import dev.tabex.shadedlc.event.EventBus;
 import dev.tabex.shadedlc.render.font.LwjglMetricFontRenderer;
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
+import dev.tabex.shadedlc.render.hand.HandRenderSettings;
 import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.ui.clickgui.ShadeClickScreen;
@@ -206,5 +207,12 @@ public final class ShadeDlcClient implements ClientModInitializer {
 
     public static GlassRenderEngine glassEngine() {
         return glassEngine;
+    }
+
+    /** Renderer-facing hand settings; safe to query before client initialization. */
+    public static HandRenderSettings handRenderSettings() {
+        return shade == null
+                ? HandRenderSettings.defaults()
+                : shade.clickGui().handRenderSettings();
     }
 }
