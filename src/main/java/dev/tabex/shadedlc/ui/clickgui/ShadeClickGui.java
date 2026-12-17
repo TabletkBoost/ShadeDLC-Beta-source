@@ -251,6 +251,12 @@ public final class ShadeClickGui {
                     12f,
                     ShadePalette.scaleAlpha(active ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, progress)
             );
+            long categoryCount = modules.stream().filter(module -> module.category() == cat).count();
+            String countLabel = Long.toString(categoryCount);
+            float countW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, countLabel, 8f);
+            fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, countLabel,
+                    x + sbW - countW - 20f, catY + 8f, 8f,
+                    ShadePalette.scaleAlpha(active ? ShadePalette.ACCENT_END : ShadePalette.TEXT_SECONDARY, progress * 0.82f));
             catY += 32f;
         }
         float statusY = y + h - 54f;
@@ -272,6 +278,12 @@ public final class ShadeClickGui {
         fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, selectedCategory.title(),
                 headingX, headingY, 15f,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, progress));
+        fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "MODULE CONFIGURATION",
+                headingX, headingY + 19f * scale, 7.5f * scale,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress * 0.88f));
+        gfx.drawRoundedRect(headingX, headingY + 34f * scale,
+                Math.min(42f * scale, layout.contentW() * 0.16f), 1f, 0.5f,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, progress * 0.72f), 0, 0f);
         SearchBounds search = searchBounds(layout);
         gfx.drawRoundedRect(search.x(), search.y(), search.w(), search.h(), 7f,
                 ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
@@ -331,16 +343,27 @@ public final class ShadeClickGui {
             float eEase = card.expand();
             float tAnim = card.toggle();
 
+            boolean hovered = mouseX >= cardX && mouseX <= cardX + cardW
+                    && mouseY >= cardY && mouseY <= cardY + totalCardH
+                    && mouseY >= contentY && mouseY <= contentY + contentH;
+            int hoverStroke = ShadePalette.withAlpha(0xB9A5FF, hovered ? 0.24f : 0.0f);
             int cardStroke = ShadePalette.lerpColor(
-                    ShadePalette.STROKE_SUBTLE,
+                    ShadePalette.lerpColor(ShadePalette.STROKE_SUBTLE, hoverStroke, hovered ? 1f : 0f),
                     ShadePalette.withAlpha(0x9B7BFF, 0.45f),
                     tAnim
             );
             gfx.drawRoundedRect(
                     cardX, cardY, cardW, totalCardH, 11f,
-                    ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
+                    ShadePalette.scaleAlpha(hovered
+                            ? ShadePalette.lerpColor(ShadePalette.CARD_BG, 0xFF20202D, 0.24f)
+                            : ShadePalette.CARD_BG, progress),
                     ShadePalette.scaleAlpha(cardStroke, progress), 1.0f
             );
+
+            if (tAnim > 0.02f) {
+                gfx.drawRoundedRect(cardX + 1f, cardY + 8f, 2f, 22f, 1f,
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, progress * tAnim), 0, 0f);
+            }
 
             fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, mod.name(),
                     cardX + 12f, cardY + 8f, 12.5f,
