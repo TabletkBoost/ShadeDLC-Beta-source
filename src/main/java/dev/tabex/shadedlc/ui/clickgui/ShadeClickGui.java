@@ -27,6 +27,7 @@ public final class ShadeClickGui {
     private final List<Module> modules;
     private final Map<Setting.BooleanSetting, AnimatedValue> booleanSettingAnimations = new IdentityHashMap<>();
     private final Map<Setting.BindSetting, AnimatedValue> bindSettingAnimations = new IdentityHashMap<>();
+    private final Map<Setting.ModeSetting, Map<String, AnimatedValue>> modeSettingAnimations = new IdentityHashMap<>();
     private Category selectedCategory = Category.VISUALS;
     private boolean open = false;
     private float scrollOffset = 0f;
@@ -424,7 +425,7 @@ public final class ShadeClickGui {
                     } else if (setting instanceof Setting.SliderSetting sliderSet) {
                         rowY = renderSliderRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, sliderSet, rowAlpha);
                     } else if (setting instanceof Setting.ModeSetting modeSet) {
-                        rowY = renderModeRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, modeSet, rowAlpha);
+                        rowY = renderModeRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, modeSet, rowAlpha, dt);
                     } else if (setting instanceof Setting.BindSetting bindSet) {
                         rowY = renderBindRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, bindSet, rowAlpha, dt);
                     } else if (setting instanceof Setting.ColorSetting colorSet) {
@@ -856,7 +857,7 @@ public final class ShadeClickGui {
 
     private float renderModeRow(
             GlassRenderEngine gfx, ShadeFontRenderer fonts,
-            float x, float y, float w, Setting.ModeSetting set, float alpha
+            float x, float y, float w, Setting.ModeSetting set, float alpha, float dt
     ) {
         fonts.drawString(
                 FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
@@ -868,27 +869,35 @@ public final class ShadeClickGui {
         float pillH = 18f;
         float pillX = x;
         float gap = 5f;
+        Map<String, AnimatedValue> animations = modeSettingAnimations.computeIfAbsent(
+                set, ignored -> new java.util.HashMap<>());
 
         for (String mode : set.modes()) {
             boolean selected = mode.equals(set.get());
+            AnimatedValue animation = animations.computeIfAbsent(
+                    mode, ignored -> new AnimatedValue(selected ? 1f : 0f, 17f));
+            animation.setTarget(selected ? 1f : 0f);
+            float blend = Easing.clamp01(animation.update(dt));
             float mw = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, mode, 10.5f) + 14f;
-            if (selected) {
+
+            gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f,
+                    ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha * (1f - blend)), 0.8f);
+            if (blend > 0.005f) {
                 gfx.drawGradientRect(pillX, pillY, mw, pillH, 5f,
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.72f),
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.72f));
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha * 0.72f * blend),
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.72f * blend));
                 gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f, 0,
-                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.78f), 0.8f);
+                        ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.78f * blend), 0.8f);
                 gfx.drawRoundedRect(pillX + 1f, pillY + 1f, Math.max(0f, mw - 2f), 1f, 0.5f,
-                        ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha * 0.16f), 0, 0f);
-            } else {
-                gfx.drawRoundedRect(pillX, pillY, mw, pillH, 5f,
-                        ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
-                        ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 0.8f);
+                        ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha * 0.16f * blend), 0, 0f);
             }
+            int labelColor = ShadePalette.lerpColor(
+                    ShadePalette.TEXT_SECONDARY, ShadePalette.TEXT_PRIMARY, blend);
             fonts.drawString(
                     FontFamily.PLUS_JAKARTA_MEDIUM, mode,
                     pillX + 7f, pillY + 3.5f, 10.5f,
-                    ShadePalette.scaleAlpha(selected ? ShadePalette.TEXT_PRIMARY : ShadePalette.TEXT_SECONDARY, alpha)
+                    ShadePalette.scaleAlpha(labelColor, alpha)
             );
             pillX += mw + gap;
         }
