@@ -107,14 +107,22 @@ public final class ShadeDlcClient implements ClientModInitializer {
         );
 
         while (OPEN_GUI.consumeClick()) {
-            if (client.gui.screen() instanceof ShadeClickScreen) {
+            boolean closing = client.gui.screen() instanceof ShadeClickScreen;
+            System.out.println("[ShadeDLC] ClickGUI key consumed; closing=" + closing
+                    + ", screenBefore=" + (client.gui.screen() == null
+                    ? "null" : client.gui.screen().getClass().getName()));
+            if (closing) {
                 client.gui.setScreen(null);
+                System.out.println("[ShadeDLC] ClickGUI close requested");
             } else {
                 client.gui.setScreen(new ShadeClickScreen(
                         shade.clickGui(),
                         backend,
                         fontShade
                 ));
+                System.out.println("[ShadeDLC] ClickGUI screen requested; screenAfter="
+                        + (client.gui.screen() == null
+                        ? "null" : client.gui.screen().getClass().getName()));
             }
         }
     }
