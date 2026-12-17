@@ -2,6 +2,9 @@ package dev.tabex.shadedlc.render.pipeline;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -37,13 +40,27 @@ public record SdfGuiElementRenderState(
     private static final Identifier SHADER =
             Identifier.fromNamespaceAndPath("shadedlc", "core/sdf_shape");
 
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+    private static final RenderPipeline PLAIN_PIPELINE = RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath("shadedlc", "pipeline/sdf_shape"))
             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withVertexShader(SHADER)
             .withFragmentShader(SHADER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withVertexBinding(0, FORMAT)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withCull(false)
+            .build();
+
+    private static final RenderPipeline GLASS_PIPELINE = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath("shadedlc", "pipeline/sdf_glass_shape"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexShader(SHADER)
+            .withFragmentShader(Identifier.fromNamespaceAndPath("shadedlc", "core/sdf_glass_shape"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withVertexBinding(0, FORMAT)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -98,11 +115,18 @@ public record SdfGuiElementRenderState(
 
     @Override
     public RenderPipeline pipeline() {
-        return PIPELINE;
+        return GlassBackdropCapture.view() == null ? PLAIN_PIPELINE : GLASS_PIPELINE;
     }
 
     @Override
     public TextureSetup textureSetup() {
-        return TextureSetup.noTexture();
+        GpuTextureView backdrop = GlassBackdropCapture.view();
+        if (backdrop == null) {
+            return TextureSetup.noTexture();
+        }
+        return TextureSetup.singleTexture(
+                backdrop,
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+        );
     }
 }
