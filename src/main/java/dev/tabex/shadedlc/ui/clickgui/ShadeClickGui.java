@@ -1365,6 +1365,11 @@ public final class ShadeClickGui {
             }
             return true;
         }
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_DELETE) {
+            searchQuery = "";
+            scrollOffset = 0f;
+            return true;
+        }
         if (handEditorOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             handEditorOpen = false;
             draggingHandSlider = -1;
