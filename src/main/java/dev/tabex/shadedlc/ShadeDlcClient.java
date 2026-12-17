@@ -48,6 +48,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
 
     private static boolean windowBootTriggered;
     private static boolean shaderResourceProbeDone;
+    private boolean keyDownLogged;
     private static long lastBootFrameNanos = System.nanoTime();
 
     @Override
@@ -105,6 +106,13 @@ public final class ShadeDlcClient implements ClientModInitializer {
         shade.eventBus().post(
                 new EventBus.TickEvent(ticks, dt)
         );
+
+        if (OPEN_GUI.isDown() && !keyDownLogged) {
+            keyDownLogged = true;
+            System.out.println("[ShadeDLC] Right Shift mapping reports isDown=true");
+        } else if (!OPEN_GUI.isDown()) {
+            keyDownLogged = false;
+        }
 
         while (OPEN_GUI.consumeClick()) {
             boolean closing = client.gui.screen() instanceof ShadeClickScreen;
