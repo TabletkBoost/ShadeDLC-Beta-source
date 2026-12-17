@@ -99,6 +99,9 @@ public final class Blaze3DCommandBackend
             case SDF_ROUNDED_RECT ->
                     drawRect(command);
 
+            case SDF_GLASS_RECT ->
+                    drawGlassRect(command);
+
             case SDF_GRADIENT_RECT ->
                     drawGradient(command);
 
@@ -146,17 +149,22 @@ public final class Blaze3DCommandBackend
         }
     }
 
+    private void drawGlassRect(Command command) {
+        submitSdf(command, command.radius(), 0f,
+                command.colorPrimary(), command.colorSecondary(), true);
+    }
+
     private void drawRect(Command command) {
-        submitSdf(command, command.radius(), 0f, command.colorPrimary(), command.colorPrimary());
+        submitSdf(command, command.radius(), 0f, command.colorPrimary(), command.colorPrimary(), false);
         if (command.strokeWidth() > 0f && (command.strokeColor() >>> 24) != 0) {
             submitSdf(command, command.radius(), command.strokeWidth(),
-                    command.strokeColor(), command.strokeColor());
+                    command.strokeColor(), command.strokeColor(), false);
         }
     }
 
     private void drawGradient(Command command) {
         submitSdf(command, command.radius(), 0f,
-                command.colorPrimary(), command.colorSecondary());
+                command.colorPrimary(), command.colorSecondary(), false);
     }
 
     private void drawCircle(Command command) {
@@ -185,7 +193,8 @@ public final class Blaze3DCommandBackend
             float radius,
             float strokeWidth,
             int leftColor,
-            int rightColor
+            int rightColor,
+            boolean glass
     ) {
         int x0 = floor(command.x());
         int y0 = floor(command.y());
@@ -197,7 +206,15 @@ public final class Blaze3DCommandBackend
         }
 
         graphics.guiRenderState.addGuiElement(
-                SdfGuiElementRenderState.create(
+                glass
+                        ? SdfGuiElementRenderState.createGlass(
+                                graphics.pose(),
+                                x0, y0, x1, y1,
+                                leftColor, rightColor,
+                                radius, strokeWidth,
+                                graphics.scissorStack.peek()
+                        )
+                        : SdfGuiElementRenderState.create(
                         graphics.pose(),
                         x0, y0, x1, y1,
                         leftColor, rightColor,
