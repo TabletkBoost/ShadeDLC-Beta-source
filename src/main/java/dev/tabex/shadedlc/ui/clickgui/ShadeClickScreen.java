@@ -19,6 +19,7 @@ public final class ShadeClickScreen extends Screen {
     private final Blaze3DCommandBackend backend;
     private final ShadeFontRenderer fonts;
     private long lastFrameNanos = System.nanoTime();
+    private boolean firstRenderLogged;
 
     public ShadeClickScreen(
             ShadeClickGui clickGui,
@@ -55,6 +56,14 @@ public final class ShadeClickScreen extends Screen {
             float partialTick
     ) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        if (!firstRenderLogged) {
+            firstRenderLogged = true;
+            System.out.println("[ShadeDLC] ClickGUI first render: "
+                    + width + "x" + height
+                    + ", backend=" + backend.getClass().getSimpleName()
+                    + ", fonts=" + (fonts == null ? "null" : fonts.getClass().getSimpleName()));
+        }
 
         long now = System.nanoTime();
         float dt = Math.max(0.0f, Math.min(
