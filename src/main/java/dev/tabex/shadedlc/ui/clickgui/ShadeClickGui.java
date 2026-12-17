@@ -976,7 +976,7 @@ public final class ShadeClickGui {
                     active ? 1.1f : 0.7f);
             startX += size + gap;
         }
-        return y + 26f;
+        return y + 28f;
     }
 
     public boolean mouseClicked(
