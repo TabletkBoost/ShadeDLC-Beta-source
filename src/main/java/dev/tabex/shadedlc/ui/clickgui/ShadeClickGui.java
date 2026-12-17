@@ -26,6 +26,7 @@ public final class ShadeClickGui {
 
     private final List<Module> modules;
     private final Map<Setting.BooleanSetting, AnimatedValue> booleanSettingAnimations = new IdentityHashMap<>();
+    private final Map<Setting.BindSetting, AnimatedValue> bindSettingAnimations = new IdentityHashMap<>();
     private Category selectedCategory = Category.VISUALS;
     private boolean open = false;
     private float scrollOffset = 0f;
@@ -425,7 +426,7 @@ public final class ShadeClickGui {
                     } else if (setting instanceof Setting.ModeSetting modeSet) {
                         rowY = renderModeRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, modeSet, rowAlpha);
                     } else if (setting instanceof Setting.BindSetting bindSet) {
-                        rowY = renderBindRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, bindSet, rowAlpha);
+                        rowY = renderBindRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, bindSet, rowAlpha, dt);
                     } else if (setting instanceof Setting.ColorSetting colorSet) {
                         rowY = renderColorRow(gfx, fonts, panelX + 4f, rowY, panelW - 8f, colorSet, rowAlpha);
                     }
@@ -896,7 +897,7 @@ public final class ShadeClickGui {
 
     private float renderBindRow(
             GlassRenderEngine gfx, ShadeFontRenderer fonts,
-            float x, float y, float w, Setting.BindSetting set, float alpha
+            float x, float y, float w, Setting.BindSetting set, float alpha, float dt
     ) {
         fonts.drawString(
                 FontFamily.PLUS_JAKARTA_MEDIUM, set.name(),
@@ -904,20 +905,35 @@ public final class ShadeClickGui {
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_PRIMARY, alpha)
         );
         boolean listening = (listeningBind == set);
+        AnimatedValue focus = bindSettingAnimations.computeIfAbsent(
+                set, ignored -> new AnimatedValue(listening ? 1f : 0f, 16f));
+        focus.setTarget(listening ? 1f : 0f);
+        float focusBlend = Easing.clamp01(focus.update(dt));
+
         String label = listening ? "PRESS KEY..." : formatKey(set.get());
-        float chipW = Math.max(54f, fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, label, 10f) + 14f);
+        float chipW = Math.min(w, Math.max(54f,
+                fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, label, 10f) + 14f));
         float chipH = 16f;
         float cx = x + w - chipW;
         float cy = y + 2.5f;
+        int chipFill = ShadePalette.lerpColor(
+                ShadePalette.HUD_PANEL_BG, ShadePalette.ACCENT_START, focusBlend * 0.22f);
+        int chipStroke = ShadePalette.lerpColor(
+                ShadePalette.STROKE_SUBTLE, ShadePalette.ACCENT_END, focusBlend);
 
         gfx.drawRoundedRect(cx, cy, chipW, chipH, 4f,
-                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha),
-                ShadePalette.scaleAlpha(listening ? ShadePalette.ACCENT_START : ShadePalette.STROKE_SUBTLE, alpha),
-                1.0f);
+                ShadePalette.scaleAlpha(chipFill, alpha),
+                ShadePalette.scaleAlpha(chipStroke, alpha), 0.9f);
+        if (focusBlend > 0.01f) {
+            gfx.drawRoundedRect(cx + 1f, cy + 1f, Math.max(0f, chipW - 2f), 1f, 0.5f,
+                    ShadePalette.scaleAlpha(ShadePalette.PARTICLE_TINT, alpha * focusBlend * 0.24f), 0, 0f);
+        }
         fonts.drawString(
                 FontFamily.JETBRAINS_MONO_MEDIUM, label,
                 cx + 7f, cy + 3f, 10f,
-                ShadePalette.scaleAlpha(listening ? ShadePalette.PARTICLE_TINT : ShadePalette.TEXT_SECONDARY, alpha)
+                ShadePalette.scaleAlpha(
+                        ShadePalette.lerpColor(ShadePalette.TEXT_SECONDARY, ShadePalette.PARTICLE_TINT, focusBlend),
+                        alpha)
         );
         return y + 24f;
     }
