@@ -646,6 +646,13 @@ public final class ShadeClickGui {
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, previewModule.name(),
                 x + 14f * s, y + 34f * s, 10.5f * s,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
+        gfx.drawCircle(x + 17f * s, y + 61f * s, 2.5f * s,
+                ShadePalette.scaleAlpha(previewModule.isEnabled()
+                        ? ShadePalette.PARTICLE_TINT : ShadePalette.TEXT_SECONDARY, alpha), 0, 0f);
+        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM,
+                previewModule.isEnabled() ? "ACTIVE PREVIEW" : "STANDBY",
+                x + 24f * s, y + 57.5f * s, 7f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha * 0.9f));
 
         float closeX = x + w - 27f * s;
         float closeY = y + 12f * s;
@@ -671,15 +678,49 @@ public final class ShadeClickGui {
         float sceneY = y + 82f * s;
         float sceneW = w - 24f * s;
         float sceneH = Math.max(90f * s, h - 154f * s);
+        gfx.drawGradientRect(sceneX, sceneY, sceneW, sceneH, 10f * s,
+                ShadePalette.scaleAlpha(0xFF171827, alpha),
+                ShadePalette.scaleAlpha(0xFF10131C, alpha));
+
+        // Quiet technical grid keeps the preview readable without competing with the target.
+        for (int i = 1; i < 5; i++) {
+            float gx = sceneX + sceneW * i / 5f;
+            gfx.drawRoundedRect(gx, sceneY + 10f * s, 0.65f * s,
+                    Math.max(1f, sceneH - 28f * s), 0f,
+                    ShadePalette.scaleAlpha(0xFF9B7BFF, alpha * 0.075f), 0, 0f);
+        }
+        for (int i = 1; i < 5; i++) {
+            float gy = sceneY + sceneH * i / 5f;
+            gfx.drawRoundedRect(sceneX + 8f * s, gy,
+                    Math.max(1f, sceneW - 16f * s), 0.65f * s, 0f,
+                    ShadePalette.scaleAlpha(0xFF9B7BFF, alpha * 0.075f), 0, 0f);
+        }
         gfx.drawRoundedRect(sceneX, sceneY, sceneW, sceneH, 10f * s,
-                ShadePalette.scaleAlpha(ShadePalette.ICON_BG, alpha),
-                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
+                0, ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, alpha), 1f);
 
         float cx = sceneX + sceneW * 0.5f;
-        float cy = sceneY + sceneH * 0.48f;
+        float cy = sceneY + sceneH * 0.46f;
         float orbit = Math.min(sceneW, sceneH) * 0.27f;
+        gfx.drawCircle(cx, cy, orbit * 1.48f, 0,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.14f), 0.8f * s);
         gfx.drawCircle(cx, cy, orbit, 0,
                 ShadePalette.scaleAlpha(ShadePalette.STROKE_DIVIDER, alpha), 1f);
+        gfx.drawCircle(cx, cy, orbit * 0.52f, 0,
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_DIVIDER, alpha * 0.72f), 0.7f * s);
+
+        // Four small corner marks create a restrained target-lock frame.
+        float mark = Math.min(7f * s, sceneW * 0.12f);
+        float inset = 9f * s;
+        int markColor = ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.82f);
+        gfx.drawRoundedRect(sceneX + inset, sceneY + inset, mark, 1.2f * s, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + inset, sceneY + inset, 1.2f * s, mark, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + sceneW - inset - mark, sceneY + inset, mark, 1.2f * s, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + sceneW - inset - 1.2f * s, sceneY + inset, 1.2f * s, mark, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + inset, sceneY + sceneH - inset - 1.2f * s, mark, 1.2f * s, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + inset, sceneY + sceneH - inset - mark, 1.2f * s, mark, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + sceneW - inset - mark, sceneY + sceneH - inset - 1.2f * s, mark, 1.2f * s, 0.6f * s, markColor, 0, 0f);
+        gfx.drawRoundedRect(sceneX + sceneW - inset - 1.2f * s, sceneY + sceneH - inset - mark, 1.2f * s, mark, 0.6f * s, markColor, 0, 0f);
+
         float orbX = cx + (float) Math.cos(previewPhase) * orbit;
         float orbY = cy + (float) Math.sin(previewPhase) * orbit * 0.58f;
         gfx.drawGlow(orbX, orbY, 10f * s,
@@ -688,9 +729,19 @@ public final class ShadeClickGui {
                 ShadePalette.scaleAlpha(ShadePalette.PARTICLE_TINT, alpha), 0, 0f);
         gfx.drawCircle(cx, cy, 9f * s,
                 ShadePalette.scaleAlpha(ShadePalette.ACCENT_START, alpha), 0, 0f);
+        gfx.drawRoundedRect(cx - 13f * s, cy - 0.5f * s, 26f * s, 1f * s, 0.5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.45f), 0, 0f);
+        gfx.drawRoundedRect(cx - 0.5f * s, cy - 13f * s, 1f * s, 26f * s, 0.5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.45f), 0, 0f);
 
+        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, "LOCK / 01",
+                sceneX + 9f * s, sceneY + 9f * s, 7f * s,
+                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * 0.88f));
+        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, "X: 124  Y: 086",
+                sceneX + 9f * s, sceneY + sceneH - 28f * s, 6.5f * s,
+                ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, "ВИЗУАЛЬНЫЙ МАКЕТ",
-                sceneX + 8f * s, sceneY + sceneH - 17f * s, 7.5f * s,
+                sceneX + 9f * s, sceneY + sceneH - 17f * s, 7.5f * s,
                 ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, alpha));
 
         float controlsY = y + h - 52f * s;
