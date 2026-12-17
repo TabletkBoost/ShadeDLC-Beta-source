@@ -296,10 +296,31 @@ public final class ShadeClickGui {
                         ? ShadePalette.ACCENT_START : ShadePalette.STROKE_SUBTLE, progress),
                 searchFocused ? 1.25f : 1f);
         String searchLabel = searchQuery.isEmpty() ? "Поиск модулей..." : searchQuery;
+        float searchTextMax = search.w() - (searchQuery.isEmpty() ? 18f : 34f) * scale;
+        while (!searchLabel.isEmpty()
+                && fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, searchLabel, 10.5f * scale) > searchTextMax) {
+            searchLabel = searchLabel.substring(0, searchLabel.offsetByCodePoints(searchLabel.length(), -1));
+        }
+        if (!searchQuery.isEmpty() && !searchLabel.equals(searchQuery)) {
+            while (!searchLabel.isEmpty()
+                    && fonts.getStringWidth(FontFamily.PLUS_JAKARTA_MEDIUM, searchLabel + "…", 10.5f * scale) > searchTextMax) {
+                searchLabel = searchLabel.substring(0, searchLabel.offsetByCodePoints(searchLabel.length(), -1));
+            }
+            searchLabel += "…";
+        }
         fonts.drawString(FontFamily.PLUS_JAKARTA_MEDIUM, searchLabel,
                 search.x() + 9f * scale, search.y() + 7f * scale, 10.5f * scale,
                 ShadePalette.scaleAlpha(searchQuery.isEmpty()
                         ? ShadePalette.TEXT_SECONDARY : ShadePalette.TEXT_PRIMARY, progress));
+        if (!searchQuery.isEmpty()) {
+            float clearX = search.x() + search.w() - 20f * scale;
+            gfx.drawCircle(clearX + 5f * scale, search.y() + 12f * scale, 7f * scale,
+                    ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, progress),
+                    ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, progress), 0.8f);
+            fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, "×",
+                    clearX + 2.2f * scale, search.y() + 5.2f * scale, 11f * scale,
+                    ShadePalette.scaleAlpha(ShadePalette.TEXT_SECONDARY, progress));
+        }
         float languageX = layout.contentX() + layout.contentW() - 28f * scale;
         gfx.drawRoundedRect(languageX, search.y(), 28f * scale, 24f * scale, 7f * scale,
                 ShadePalette.scaleAlpha(ShadePalette.CARD_BG, progress),
@@ -1147,6 +1168,11 @@ public final class ShadeClickGui {
         SearchBounds search = searchBounds(layout);
         if (button == 0 && mouseX >= search.x() && mouseX <= search.x() + search.w()
                 && mouseY >= search.y() && mouseY <= search.y() + search.h()) {
+            float clearX = search.x() + search.w() - 20f * layout.scale();
+            if (!searchQuery.isEmpty() && mouseX >= clearX - 2f * layout.scale()) {
+                searchQuery = "";
+                scrollOffset = 0f;
+            }
             searchFocused = true;
             return true;
         }
