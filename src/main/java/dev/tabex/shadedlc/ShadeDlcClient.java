@@ -51,6 +51,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
     private static boolean windowBootTriggered;
     private static boolean shaderResourceProbeDone;
     private boolean keyDownLogged;
+    private boolean hudRenderLogged;
     private static long lastBootFrameNanos = System.nanoTime();
 
     @Override
@@ -198,6 +199,16 @@ public final class ShadeDlcClient implements ClientModInitializer {
         );
 
         int fps = readFps(client);
+        int pingMs = readPing(client);
+
+        if (!hudRenderLogged) {
+            hudRenderLogged = true;
+            System.out.println("[ShadeDLC] HUD callback active: "
+                    + logicalWidth + "x" + logicalHeight
+                    + ", fps=" + fps + ", ping=" + pingMs
+                    + ", screen=" + (client.gui.screen() == null
+                    ? "none" : client.gui.screen().getClass().getSimpleName()));
+        }
 
         backend.beginFrame(graphics);
 
@@ -212,7 +223,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
                     framebufferHeight,
                     dt,
                     fps,
-                    0
+                    pingMs
             );
         } finally {
             backend.flush();
@@ -270,6 +281,28 @@ public final class ShadeDlcClient implements ClientModInitializer {
         }
 
         return 0;
+    }
+
+    private static int readPing(Minecraft client) {
+        try {
+            if (client.player == null) {
+                return 0;
+            }
+            Object connection = client.getClass().getMethod("getConnection").invoke(client);
+            if (connection == null) {
+                return 0;
+            }
+            Object info = connection.getClass()
+                    .getMethod("getPlayerInfo", java.util.UUID.class)
+                    .invoke(connection, client.player.getUUID());
+            if (info == null) {
+                return 0;
+            }
+            Object latency = info.getClass().getMethod("getLatency").invoke(info);
+            return latency instanceof Integer value ? Math.max(0, value) : 0;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return 0;
+        }
     }
 
     public static ShadeDLC shade() {
