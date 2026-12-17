@@ -47,6 +47,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
     private long lastFrameNanos = System.nanoTime();
 
     private static boolean windowBootTriggered;
+    private static boolean shaderResourceProbeDone;
     private static long lastBootFrameNanos = System.nanoTime();
 
     @Override
@@ -73,6 +74,21 @@ public final class ShadeDlcClient implements ClientModInitializer {
 
     private void onClientTick(Minecraft client) {
         ticks++;
+
+        if (!shaderResourceProbeDone) {
+            Identifier vertexShader = Identifier.fromNamespaceAndPath(
+                    "shadedlc", "shaders/core/sdf_shape.vsh"
+            );
+            Identifier fragmentShader = Identifier.fromNamespaceAndPath(
+                    "shadedlc", "shaders/core/sdf_shape.fsh"
+            );
+            System.out.println("[ShadeDLC] Runtime shader resource probe: "
+                    + vertexShader + "="
+                    + client.getResourceManager().getResource(vertexShader).isPresent()
+                    + ", " + fragmentShader + "="
+                    + client.getResourceManager().getResource(fragmentShader).isPresent());
+            shaderResourceProbeDone = true;
+        }
 
         long now = System.nanoTime();
 
@@ -185,8 +201,8 @@ public final class ShadeDlcClient implements ClientModInitializer {
 
     /** Keeps vanilla LoadingOverlay alive until Shade's replacement has completed. */
     public static boolean shouldHoldVanillaLoadingOverlay() {
-        beginCustomLoadingOverlay();
-        return shade != null && shade.bootController().isBlockingWindow();
+        // Diagnostic build: let vanilla finish loading before probing the active resource manager.
+        return false;
     }
 
     /**
@@ -197,10 +213,9 @@ public final class ShadeDlcClient implements ClientModInitializer {
             GuiGraphicsExtractor graphics,
             float vanillaProgress
     ) {
-        if (shade == null || backend == null || glassEngine == null
-                || fontShade == null || fontMono == null) {
-            return false;
-        }
+        // Temporarily bypass the custom SDF overlay so resource lookup can be tested safely.
+        return false;
+    }
 
         beginCustomLoadingOverlay();
 
