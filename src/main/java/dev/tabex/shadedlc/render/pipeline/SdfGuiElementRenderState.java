@@ -26,6 +26,7 @@ public record SdfGuiElementRenderState(
         int colorBottomRight, int colorTopRight,
         float radiusRatio,
         float strokeRatio,
+        boolean glass,
         @Nullable ScreenRectangle scissorArea,
         @Nullable ScreenRectangle bounds
 ) implements GuiElementRenderState {
@@ -74,6 +75,29 @@ public record SdfGuiElementRenderState(
             float radius, float strokeWidth,
             @Nullable ScreenRectangle scissorArea
     ) {
+        return createInternal(pose, x0, y0, x1, y1, leftColor, rightColor,
+                radius, strokeWidth, false, scissorArea);
+    }
+
+    public static SdfGuiElementRenderState createGlass(
+            Matrix3x2fc pose,
+            int x0, int y0, int x1, int y1,
+            int leftColor, int rightColor,
+            float radius, float strokeWidth,
+            @Nullable ScreenRectangle scissorArea
+    ) {
+        return createInternal(pose, x0, y0, x1, y1, leftColor, rightColor,
+                radius, strokeWidth, true, scissorArea);
+    }
+
+    private static SdfGuiElementRenderState createInternal(
+            Matrix3x2fc pose,
+            int x0, int y0, int x1, int y1,
+            int leftColor, int rightColor,
+            float radius, float strokeWidth,
+            boolean glass,
+            @Nullable ScreenRectangle scissorArea
+    ) {
         int width = Math.max(1, x1 - x0);
         int height = Math.max(1, y1 - y0);
         float minDimension = Math.min(width, height);
@@ -94,7 +118,7 @@ public record SdfGuiElementRenderState(
         return new SdfGuiElementRenderState(
                 pose, x0, y0, x1, y1,
                 leftColor, leftColor, rightColor, rightColor,
-                radiusRatio, strokeRatio, scissorArea, clipped
+                radiusRatio, strokeRatio, glass, scissorArea, clipped
         );
     }
 
@@ -115,12 +139,12 @@ public record SdfGuiElementRenderState(
 
     @Override
     public RenderPipeline pipeline() {
-        return GlassBackdropCapture.view() == null ? PLAIN_PIPELINE : GLASS_PIPELINE;
+        return glass && GlassBackdropCapture.view() != null ? GLASS_PIPELINE : PLAIN_PIPELINE;
     }
 
     @Override
     public TextureSetup textureSetup() {
-        GpuTextureView backdrop = GlassBackdropCapture.view();
+        GpuTextureView backdrop = glass ? GlassBackdropCapture.view() : null;
         if (backdrop == null) {
             return TextureSetup.noTexture();
         }
