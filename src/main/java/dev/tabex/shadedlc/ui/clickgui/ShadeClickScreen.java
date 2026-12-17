@@ -2,6 +2,7 @@ package dev.tabex.shadedlc.ui.clickgui;
 
 import dev.tabex.shadedlc.render.font.ShadeFontRenderer;
 import dev.tabex.shadedlc.render.pipeline.Blaze3DCommandBackend;
+import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -17,6 +18,7 @@ public final class ShadeClickScreen extends Screen {
 
     private final ShadeClickGui clickGui;
     private final Blaze3DCommandBackend backend;
+    private final GlassRenderEngine renderer;
     private final ShadeFontRenderer fonts;
     private long lastFrameNanos = System.nanoTime();
     private boolean firstRenderLogged;
@@ -29,6 +31,7 @@ public final class ShadeClickScreen extends Screen {
         super(Component.literal("ShadeDLC"));
         this.clickGui = clickGui;
         this.backend = backend;
+        this.renderer = new GlassRenderEngine(backend);
         this.fonts = fonts;
         this.clickGui.setOpen(true);
     }
@@ -75,7 +78,7 @@ public final class ShadeClickScreen extends Screen {
         backend.beginFrame(graphics);
         try {
             clickGui.render(
-                    new dev.tabex.shadedlc.render.pipeline.GlassRenderEngine(backend),
+                    renderer,
                     fonts,
                     width,
                     height,
