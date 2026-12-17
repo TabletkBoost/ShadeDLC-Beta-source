@@ -30,7 +30,7 @@ public final class ShadeDlcClient implements ClientModInitializer {
 
     private static final KeyMapping OPEN_GUI = new KeyMapping(
             "key.shadedlc.open_gui",
-            InputConstants.Type.KEYBOARD,
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_SHIFT,
             KeyMapping.Category.MISC
     );
