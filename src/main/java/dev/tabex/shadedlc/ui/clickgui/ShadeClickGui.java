@@ -1135,7 +1135,7 @@ public final class ShadeClickGui {
 
         float catY = y + 56f;
         for (Category cat : Category.values()) {
-            if (mouseX >= x + 14f && mouseX <= x + sbW - 6f && mouseY >= catY && mouseY <= catY + 26f) {
+            if (button == 0 && mouseX >= x + 14f && mouseX <= x + sbW - 6f && mouseY >= catY && mouseY <= catY + 26f) {
                 selectedCategory = cat;
                 searchFocused = false;
                 scrollOffset = 0f;
@@ -1145,7 +1145,7 @@ public final class ShadeClickGui {
         }
 
         SearchBounds search = searchBounds(layout);
-        if (mouseX >= search.x() && mouseX <= search.x() + search.w()
+        if (button == 0 && mouseX >= search.x() && mouseX <= search.x() + search.w()
                 && mouseY >= search.y() && mouseY <= search.y() + search.h()) {
             searchFocused = true;
             return true;
