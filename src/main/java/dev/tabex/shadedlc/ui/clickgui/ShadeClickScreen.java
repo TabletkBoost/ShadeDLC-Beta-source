@@ -48,7 +48,11 @@ public final class ShadeClickScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
-        // Intentionally transparent: keep the live game world visible.
+        // Use Minecraft 26.3's native GUI blur barrier. The engine blurs the
+        // already-rendered world before this screen's translucent elements.
+        // This is a full-background blur (not a per-panel blur); the panel
+        // fill and SDF border are submitted afterward by the GUI render state.
+        extractBlurredBackground(graphics);
     }
 
     @Override
