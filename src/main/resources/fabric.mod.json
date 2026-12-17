@@ -3,7 +3,7 @@
   "id": "shadedlc",
   "version": "${version}",
   "name": "ShadeDLC",
-  "description": "Custom SDF glassmorphism, Dual Kawase blur, and 3D shader visuals for Minecraft 26.3.",
+  "description": "Custom SDF-based GUI rendering and modular client visuals for Minecraft 26.3.",
   "authors": [
     "ShadeDLC Team"
   ],
