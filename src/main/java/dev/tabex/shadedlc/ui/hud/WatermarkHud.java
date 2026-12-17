@@ -6,6 +6,7 @@ import dev.tabex.shadedlc.render.font.ShadeFontRenderer.FontFamily;
 import dev.tabex.shadedlc.render.pipeline.GlassRenderEngine;
 import dev.tabex.shadedlc.theme.ShadePalette;
 
+/** Compact segmented ShadeDLC watermark. */
 public final class WatermarkHud {
 
     private float x = 10f;
@@ -17,93 +18,97 @@ public final class WatermarkHud {
     }
 
     public void render(GlassRenderEngine gfx, ShadeFontRenderer fonts, int fps, int pingMs) {
-        final float height = 24f;
-        final float radius = 7f;
-        final float padLeft = 6f;
-        final float padRight = 8f;
-        final float iconSize = 15f;
-        final float titleSize = 12.5f;
-        final float monoSize = 11f;
+        final float height = 30f;
+        final float radius = 9f;
+        final float pad = 8f;
+        final float iconSize = 18f;
+        final float titleSize = 12f;
+        final float labelSize = 6.5f;
+        final float valueSize = 10f;
 
         String brandName = "Shade";
-        String fpsNum = Integer.toString(Math.max(0, fps));
-        String fpsUnit = " fps";
-        String pingNum = Integer.toString(Math.max(0, pingMs));
-        String pingUnit = " ms";
-
+        String fpsValue = Integer.toString(Math.max(0, fps));
+        String pingValue = Integer.toString(Math.max(0, pingMs));
         float brandW = fonts.getStringWidth(FontFamily.PLUS_JAKARTA_SEMIBOLD, brandName, titleSize);
-        float badgeW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, "DLC", 9.5f) + 9f;
-        float fpsNumW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, fpsNum, monoSize);
-        float fpsUnitW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, fpsUnit, monoSize);
-        float pingNumW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, pingNum, monoSize);
-        float pingUnitW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, pingUnit, monoSize);
-
+        float badgeW = fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, "DLC", 8f) + 11f;
+        float statW = Math.max(34f,
+                fonts.getStringWidth(FontFamily.JETBRAINS_MONO_MEDIUM, "9999", valueSize) + 12f);
         float gap = 6f;
-        float divPad = 7f;
-        float totalW = padLeft
-                + iconSize + 5f
-                + brandW + 5f
-                + badgeW + divPad
-                + 1f + divPad
-                + fpsNumW + fpsUnitW + divPad
-                + 1f + divPad
-                + pingNumW + pingUnitW
-                + padRight;
+        float dividerPad = 8f;
+        float brandWTotal = iconSize + 6f + brandW + 6f + badgeW;
+        float totalW = pad + brandWTotal + dividerPad + 1f + dividerPad
+                + statW + gap + statW + pad;
 
-        // Main glass container (#0D0F14 @ 0.80 + blur + 1px #FFFFFF @ 0.08 stroke)
         gfx.drawGlassPanel(
-                x, y, totalW, height, radius, 12f,
+                x, y, totalW, height, radius, 13f,
                 ShadePalette.HUD_PANEL_BG,
-                ShadePalette.STROKE_SUBTLE
+                ShadePalette.STROKE_DEFAULT
         );
 
-        // Bottom 1.5px accent gradient line (#6366F1 -> #8B5CF6) clipped cleanly inside panel radius
-        gfx.pushScissor(x, y, totalW, height);
-        gfx.drawGradientRect(
-                x, y + height - 1.5f, totalW, 1.5f, 0f,
-                ShadePalette.ACCENT_START,
-                ShadePalette.ACCENT_END
+        // A restrained lavender rail gives the mark a recognizable edge.
+        gfx.drawRoundedRect(
+                x + 1.5f, y + 7f, 2f, height - 14f, 1f,
+                ShadePalette.ACCENT_START, 0, 0f
         );
-        gfx.popScissor();
 
-        float cursorX = x + padLeft;
+        float cursorX = x + pad;
         float centerY = y + height * 0.5f;
-
-        // 1. Mini-icon 15x15px
-        ShadeBrandRenderer.drawIcon(gfx, cursorX, centerY - iconSize * 0.5f, iconSize, 1.0f, 1.0f);
-        cursorX += iconSize + 5f;
-
-        // 2. "Shade"
-        float titleY = centerY - fonts.getLineHeight(FontFamily.PLUS_JAKARTA_SEMIBOLD, titleSize) * 0.5f;
-        fonts.drawString(FontFamily.PLUS_JAKARTA_SEMIBOLD, brandName, cursorX, titleY, titleSize, ShadePalette.TEXT_PRIMARY);
-        cursorX += brandW + 5f;
-
-        // 3. [DLC] capsule badge
-        float badgeH = 15f;
-        float drawnBadgeW = ShadeBrandRenderer.drawDlcBadge(
-                gfx, fonts, cursorX, centerY - badgeH * 0.5f, badgeH, 9.5f, 1.0f, 1.0f
+        ShadeBrandRenderer.drawIcon(
+                gfx, cursorX, centerY - iconSize * 0.5f,
+                iconSize, 1f, 1f
         );
-        cursorX += drawnBadgeW + divPad;
+        cursorX += iconSize + 6f;
 
-        // 4. Divider 1px (#FFFFFF alpha 0.12)
-        float divH = 12f;
-        gfx.drawRoundedRect(cursorX, centerY - divH * 0.5f, 1f, divH, 0f, ShadePalette.STROKE_DIVIDER, 0, 0f);
-        cursorX += 1f + divPad;
+        float titleY = centerY
+                - fonts.getLineHeight(FontFamily.PLUS_JAKARTA_SEMIBOLD, titleSize) * 0.5f;
+        fonts.drawString(
+                FontFamily.PLUS_JAKARTA_SEMIBOLD, brandName,
+                cursorX, titleY, titleSize, ShadePalette.TEXT_PRIMARY
+        );
+        cursorX += brandW + 6f;
 
-        // 5. <FPS> fps (tabular monospace)
-        float monoY = centerY - fonts.getLineHeight(FontFamily.JETBRAINS_MONO_MEDIUM, monoSize) * 0.5f;
-        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, fpsNum, cursorX, monoY, monoSize, ShadePalette.TEXT_PRIMARY);
-        cursorX += fpsNumW;
-        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, fpsUnit, cursorX, monoY, monoSize, ShadePalette.TEXT_SECONDARY);
-        cursorX += fpsUnitW + divPad;
+        float badgeH = 14f;
+        float actualBadgeW = ShadeBrandRenderer.drawDlcBadge(
+                gfx, fonts, cursorX, centerY - badgeH * 0.5f,
+                badgeH, 8f, 1f, 1f
+        );
+        cursorX += actualBadgeW + dividerPad;
 
-        // 6. Divider 1px
-        gfx.drawRoundedRect(cursorX, centerY - divH * 0.5f, 1f, divH, 0f, ShadePalette.STROKE_DIVIDER, 0, 0f);
-        cursorX += 1f + divPad;
+        gfx.drawRoundedRect(
+                cursorX, centerY - 7f, 1f, 14f, 0f,
+                ShadePalette.STROKE_DIVIDER, 0, 0f
+        );
+        cursorX += 1f + dividerPad;
 
-        // 7. <PING> ms
-        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, pingNum, cursorX, monoY, monoSize, ShadePalette.TEXT_PRIMARY);
-        cursorX += pingNumW;
-        fonts.drawString(FontFamily.JETBRAINS_MONO_MEDIUM, pingUnit, cursorX, monoY, monoSize, ShadePalette.TEXT_SECONDARY);
+        drawStat(gfx, fonts, cursorX, y + 5f, statW, 20f,
+                "FPS", fpsValue, labelSize, valueSize);
+        cursorX += statW + gap;
+        drawStat(gfx, fonts, cursorX, y + 5f, statW, 20f,
+                "PING", pingValue + " ms", labelSize, valueSize);
+    }
+
+    private static void drawStat(
+            GlassRenderEngine gfx,
+            ShadeFontRenderer fonts,
+            float x, float y, float width, float height,
+            String label, String value,
+            float labelSize, float valueSize
+    ) {
+        gfx.drawRoundedRect(
+                x, y, width, height, 5f,
+                ShadePalette.scaleAlpha(ShadePalette.CARD_BG, 0.88f),
+                ShadePalette.scaleAlpha(ShadePalette.STROKE_SUBTLE, 0.9f),
+                0.75f
+        );
+        fonts.drawString(
+                FontFamily.JETBRAINS_MONO_MEDIUM, label,
+                x + 6f, y + 2f, labelSize,
+                ShadePalette.TEXT_SECONDARY
+        );
+        fonts.drawString(
+                FontFamily.JETBRAINS_MONO_MEDIUM, value,
+                x + 6f, y + 9f, valueSize,
+                ShadePalette.TEXT_PRIMARY
+        );
     }
 }
