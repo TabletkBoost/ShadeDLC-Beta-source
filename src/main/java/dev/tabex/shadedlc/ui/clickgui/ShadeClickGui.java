@@ -791,9 +791,10 @@ public final class ShadeClickGui {
         animation.setTarget(val ? 1f : 0f);
         float blend = Easing.clamp01(animation.update(dt));
 
-        gfx.drawGradientRect(bx, by, boxW, boxH, boxH * 0.5f,
-                ShadePalette.scaleAlpha(ShadePalette.HUD_PANEL_BG, alpha * (1f - blend)),
-                ShadePalette.scaleAlpha(ShadePalette.ACCENT_END, alpha * blend));
+        int trackColor = ShadePalette.lerpColor(
+                ShadePalette.HUD_PANEL_BG, ShadePalette.ACCENT_START, blend);
+        gfx.drawRoundedRect(bx, by, boxW, boxH, boxH * 0.5f,
+                ShadePalette.scaleAlpha(trackColor, alpha), 0, 0f);
         gfx.drawRoundedRect(bx, by, boxW, boxH, boxH * 0.5f,
                 0, ShadePalette.scaleAlpha(ShadePalette.lerpColor(
                         ShadePalette.STROKE_SUBTLE, ShadePalette.ACCENT_START, blend), alpha), 0.8f);
